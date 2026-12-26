@@ -62,10 +62,11 @@ project "Menyoo"
         "NativeTrainer_EXPORTS",
     }
 
-    buildoptions { "/bigobj" }
+    buildoptions { "/bigobj", "/utf-8" }
     linkoptions { "/SUBSYSTEM:WINDOWS" }
 
-    staticruntime "Off"
+    -- FiveM 同梱の古い msvcp140.dll に依存しないよう静的リンクする
+    staticruntime "On"
 
     prebuildcommands {
         'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(SolutionDir)..\\tools\\generate-version.ps1" -OutputDirectory "$(SolutionDir)generated"',

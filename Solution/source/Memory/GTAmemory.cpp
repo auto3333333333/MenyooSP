@@ -676,6 +676,13 @@ struct EntityPoolTask
 
 	void Run(std::vector<int>& _handles)
 	{
+		// パターンが見つからなかった場合は何もしない
+		if (!GTAmemory::_addEntityToPoolFunc)
+			return;
+		if (!g_isEnhanced && (!GTAmemory::_entityPoolAddress || !GTAmemory::_vehiclePoolAddress
+			|| !GTAmemory::_pedPoolAddress || !GTAmemory::_objectPoolAddress))
+			return;
+
 		if (g_isEnhanced) {
 			if (GTAmemory::_entityPoolAddress == 0)
 			{
@@ -852,7 +859,7 @@ struct EntityPoolTask
 				}
 			}
 			else {
-				if (*GTAmemory::_pickupObjectPoolAddress)
+				if (GTAmemory::_pickupObjectPoolAddress && *GTAmemory::_pickupObjectPoolAddress)
 				{
 					GenericPool* pickupPool = reinterpret_cast<GenericPool*>(*GTAmemory::_pickupObjectPoolAddress);
 
@@ -1404,7 +1411,8 @@ void GTAmemory::Init()
 	if (!g_isEnhanced) {
 		addlog(ige::LogType::LOG_DEBUG, "Scanning for _ptfxAddressFunc address");
 		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: PtfxAddressFunc (Legacy)");
-		address = FindPattern("\x74\x21\x48\x8B\x48\x20\x48\x85\xC9\x74\x18\x48\x8B\xD6\xE8", "xxxxxxxxxxxxxxx") - 10;
+		address = FindPattern("\x74\x21\x48\x8B\x48\x20\x48\x85\xC9\x74\x18\x48\x8B\xD6\xE8", "xxxxxxxxxxxxxxx");
+		if (address) address -= 10;
 		if (address)
 		{
 			addlog(ige::LogType::LOG_TRACE, "Pattern found: PtfxAddressFunc (Legacy) at " + std::to_string(address));
@@ -1847,7 +1855,8 @@ void GTAmemory::Init()
 	}
 	else {
 		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: GamePlayCameraAddr (Legacy)");
-		address = FindPattern("\x48\x8B\xC7\xF3\x0F\x10\x0D", "xxxxxxx") - 0x1D;
+		address = FindPattern("\x48\x8B\xC7\xF3\x0F\x10\x0D", "xxxxxxx");
+		if (address) address -= 0x1D;
 		if (address)
 		{
 			addlog(ige::LogType::LOG_TRACE, "Pattern found: GamePlayCameraAddr (Legacy) at " + std::to_string(address));
@@ -1862,7 +1871,11 @@ void GTAmemory::Init()
 
 	addlog(ige::LogType::LOG_DEBUG, "Scanning for model requests block to bypass");
 	// Bypass model requests block
-	if (g_isEnhanced) {
+	// (FiveM ではゲームコードを書き換えない)
+	if (FiveM::IsFiveM()) {
+		addlog(ige::LogType::LOG_DEBUG, "FiveM: skipping model request bypass");
+	}
+	else if (g_isEnhanced) {
 		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: ModelRequestsBlock (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("44 0f b6 b4 24 ? ? ? ? 41 20 f6");
 		if (address)
@@ -2673,12 +2686,12 @@ UINT64 GTAmemory::GetEntityBoneMatrixAddress(int handle, int boneIndex)
 
 int GTAmemory::CursorSprite_get()
 {
-	return *_cursorSpriteAddr;
+	return _cursorSpriteAddr ? *_cursorSpriteAddr : 0;
 }
 
 UINT64 GTAmemory::GetGameplayCameraAddress()
 {
-	return (*GTAmemory::_gamePlayCameraAddr);
+	return GTAmemory::_gamePlayCameraAddr ? *GTAmemory::_gamePlayCameraAddr : 0;
 }
 
 UINT64 GTAmemory::GetCameraAddress(int handle)
@@ -2959,6 +2972,8 @@ SpSnow g_spSnow;
 
 void SpSnow::EnableSnow(bool bEnable)
 {
+	if (FiveM::IsFiveM()) return; // FiveM ではゲームコードを書き換えない
+
 	// Adresses
 	static auto SpSnow_addr1 = MemryScan::PatternScanner::FindPattern("\x80\x3D\x00\x00\x00\x00\x00\x74\x27\x84\xC0", "xx?????xxxx"); // not found in latest Legacy builds (3521)
 	static auto SpSnow_addr2 = MemryScan::PatternScanner::FindPattern("44 38 3D ? ? ? ? 74 0F 83 3F"); // 80 3d ? ? ? ? ? 8b 86 ? ? ? ? 74 find out what is being patched in legacy and do the same here.
@@ -3237,6 +3252,8 @@ void SpSnow::EnableSnow(bool bEnable)
 }
 void SpSnow::EnableTracks(bool tracksPed, bool deepTracksPed, bool tracksVehicle, bool deepTracksVehicle)
 {
+	if (FiveM::IsFiveM()) return;
+
 	if (this->tracks_available)
 	{
 		memset((void*)this->traxv, tracksVehicle ? 0x1 : 0x0, 1);

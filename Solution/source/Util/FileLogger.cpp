@@ -8,6 +8,7 @@
 * (at your option) any later version.
 */
 #include "FileLogger.h"
+#include "FiveM.h"
 #include "GameVersionList.h"
 
 #include "..\macros.h"
@@ -40,6 +41,10 @@ namespace ige
 
 	FileLogger::FileLogger(std::string fname)
 	{
+		// FiveM ではログも Menyoo.asi と同じフォルダに出力する
+		if (FiveM::IsFiveM())
+			fname = FiveM::ModuleDirectoryA() + "\\" + fname;
+
 		myFile.open(fname.c_str());
 
 		if (myFile.is_open())

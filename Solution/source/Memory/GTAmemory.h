@@ -21,6 +21,7 @@
 #pragma once
 
 #include "..\main.h" //getGameVersion getGlobalPtr
+#include "..\Util\FiveM.h"
 
 //#include <cstddef>
 #include <cstdint>
@@ -488,7 +489,7 @@ public:
 
 	static inline eGameVersion GetGameVersion()
 	{
-		static eGameVersion __getGameVersion_value = getGameVersion();
+		static eGameVersion __getGameVersion_value = FiveM::AdjustGameVersion(getGameVersion());
 		return __getGameVersion_value;
 	}
 

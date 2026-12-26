@@ -18,6 +18,7 @@
 
 #include "..\Util\FileLogger.h"
 #include "..\Util\ExePath.h"
+#include "../Util/FiveM.h"
 #include "..\Util\keyboard.h"
 #include "..\Scripting\enums.h"
 #include "..\Natives\types.h" // RGBA/RgbS & types
@@ -202,7 +203,7 @@ inline void MenyooMain()
 
 
 	addlog(ige::LogType::LOG_TRACE, "Check Valid for Block Vehicles");
-	if (!NETWORK_IS_SESSION_STARTED() && !IS_COMMANDLINE_END_USER_BENCHMARK() && !LANDING_SCREEN_STARTED_END_USER_BENCHMARK())
+	if (!FiveM::IsFiveM() && !NETWORK_IS_SESSION_STARTED() && !IS_COMMANDLINE_END_USER_BENCHMARK() && !LANDING_SCREEN_STARTED_END_USER_BENCHMARK())
 	{
 		addlog(ige::LogType::LOG_TRACE, "Valid, Enabling Blocked Vehicles");
 		if (GTAmemory::FindShopController())
@@ -243,10 +244,15 @@ inline void MenyooMain()
 	}
 
 }
+void InitMenyoo(); // main.cpp
+
 void ThreadMenyooMain()
 {
+	if (FiveM::IsFiveM() && !FiveM::g_initDone)
+		InitMenyoo();
+
 	static bool s_imguiInitAttempted = false;
-	if (!s_imguiInitAttempted && !g_isEnhanced)
+	if (!s_imguiInitAttempted && !g_isEnhanced && !FiveM::IsFiveM())
 	{
 		s_imguiInitAttempted = true;
 		addlog(ige::LogType::LOG_TRACE, "Spawning ImGui spooner init thread");
@@ -3746,6 +3752,10 @@ static void TickSpectatePlayer()
 
 void ThreadMenuLoops2()
 {
+	// FiveM では ThreadMenyooMain 側の初期化を待つ
+	while (FiveM::IsFiveM() && !FiveM::g_initDone)
+		WAIT(0);
+
 	for (;;)
 	{
 		WAIT(0);

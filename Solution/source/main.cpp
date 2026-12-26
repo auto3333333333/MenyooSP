@@ -13,6 +13,7 @@ http://dev-c.com
 //#include "macros.h"
 
 #include "Util\keyboard.h"
+#include "Util\FiveM.h"
 #include "Memory\GTAmemory.h"
 #include "Util\FileLogger.h"
 #include "Menu\Routine.h"
@@ -26,6 +27,45 @@ http://dev-c.com
 
 #include <string>
 
+void InitMenyoo()
+{
+	MenuConfig::ConfigInit();
+
+	g_isEnhanced = [] {
+		char path[MAX_PATH];
+		GetModuleFileNameA(GetModuleHandleA(nullptr), path, MAX_PATH);
+
+		const char* filename = strrchr(path, '\\');
+		filename = filename ? filename + 1 : path;
+		return (_stricmp(filename, "GTA5_Enhanced.exe") == 0);
+		}();
+
+	std::string gameName = g_isEnhanced ? "GTA5_Enhanced" : "GTA5";
+
+	if (!GetModuleInformation(GetCurrentProcess(), g_MainModule, &g_MainModuleInfo, sizeof(g_MainModuleInfo)))
+		addlog(ige::LogType::LOG_ERROR, "Unable to get MODULEINFO from " + gameName + ".exe");
+	else
+	{
+		std::ostringstream moduleinfostream;
+		moduleinfostream << "MODULEINFO: lpBaseofDll=" << g_MainModuleInfo.lpBaseOfDll
+			<< ", SizeOfImage=" << g_MainModuleInfo.SizeOfImage
+			<< ", EntryPoint=" << g_MainModuleInfo.EntryPoint;
+
+		addlog(ige::LogType::LOG_INFO, moduleinfostream.str());
+	}
+
+	// FiveM はゲームコードを独自に管理しているため、フックは張らない
+	if (!FiveM::IsFiveM())
+	{
+		addlog(ige::LogType::LOG_TRACE, "Attempting to Setup Hooks");
+		setupHooks();
+	}
+	addlog(ige::LogType::LOG_TRACE, "Initialising GTAmemory");
+	GTAmemory::Init();
+
+	FiveM::g_initDone = true;
+}
+
 BOOL APIENTRY DllMain(HMODULE hInstance, DWORD reason, LPVOID lpReserved)
 {
 	switch (reason)
@@ -34,34 +74,10 @@ BOOL APIENTRY DllMain(HMODULE hInstance, DWORD reason, LPVOID lpReserved)
 	{
 		//g_MainModule = hInstance;
 		g_MainModule = GetModuleHandle(NULL);
-		MenuConfig::ConfigInit();
-
-		g_isEnhanced = [] {
-			char path[MAX_PATH];
-			GetModuleFileNameA(GetModuleHandleA(nullptr), path, MAX_PATH);
-
-			const char* filename = strrchr(path, '\\');
-			filename = filename ? filename + 1 : path;
-			return (_stricmp(filename, "GTA5_Enhanced.exe") == 0);
-			}();
-
-		std::string gameName = g_isEnhanced ? "GTA5_Enhanced" : "GTA5";
-
-		if (!GetModuleInformation(GetCurrentProcess(), g_MainModule, &g_MainModuleInfo, sizeof(g_MainModuleInfo)))
-			addlog(ige::LogType::LOG_ERROR, "Unable to get MODULEINFO from " + gameName + ".exe");
-		else
-		{
-			std::ostringstream moduleinfostream;
-			moduleinfostream << "MODULEINFO: lpBaseofDll=" << g_MainModuleInfo.lpBaseOfDll
-				<< ", SizeOfImage=" << g_MainModuleInfo.SizeOfImage
-				<< ", EntryPoint=" << g_MainModuleInfo.EntryPoint;
-
-			addlog(ige::LogType::LOG_INFO, moduleinfostream.str());
-		}
-		addlog(ige::LogType::LOG_TRACE, "Attempting to Setup Hooks");
-		setupHooks();
-		addlog(ige::LogType::LOG_TRACE, "Initialising GTAmemory");
-		GTAmemory::Init();
+		// FiveM では DllMain で重い処理をせず、サーバーが ScriptHook を
+		// 許可してスクリプトスレッドが動き出してから初期化する
+		if (!FiveM::IsFiveM())
+			InitMenyoo();
 
 		addlog(ige::LogType::LOG_TRACE, "Registering Script ThreadMenyooMain");
 		scriptRegister(hInstance, ThreadMenyooMain);

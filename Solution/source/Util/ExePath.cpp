@@ -8,6 +8,7 @@
 * (at your option) any later version.
 */
 #include "ExePath.h"
+#include "FiveM.h"
 
 #include <Windows.h>
 #include <string>
@@ -38,6 +39,10 @@ std::wstring ExePathW(bool lastSlash)
 
 std::string ExePathA(bool lastSlash)
 {
+	// FiveM の EXE はキャッシュフォルダにあるため、Menyoo.asi の場所を使う
+	if (FiveM::IsFiveM())
+		return FiveM::ModuleDirectoryA() + (lastSlash ? "\\" : "");
+
 	static std::string ExePathA_filePathStr;
 	if (ExePathA_filePathStr.empty())
 	{
@@ -50,6 +55,9 @@ std::string ExePathA(bool lastSlash)
 }
 std::wstring ExePathW(bool lastSlash)
 {
+	if (FiveM::IsFiveM())
+		return FiveM::ModuleDirectoryW() + (lastSlash ? L"\\" : L"");
+
 	static std::wstring ExePathW_filePathStr;
 	if (ExePathW_filePathStr.empty())
 	{
