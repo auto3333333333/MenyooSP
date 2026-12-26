@@ -37,7 +37,7 @@ namespace Keybinds
 		{
 			{ "menu_open", "Open Menu",
 				"Opens Menyoo while it is closed, closes it while it is open.",
-				(UINT16)VirtualKey::F8, NoBind, (UINT16)INPUT_FRONTEND_RB, (UINT16)INPUT_FRONTEND_LEFT, "General" },
+				(UINT16)VirtualKey::F6, NoBind, (UINT16)INPUT_FRONTEND_RB, (UINT16)INPUT_FRONTEND_LEFT, "General" },
 
 			{ "spooner_mode", "Spooner Mode",
 				"Toggles Spooner Mode on and off.",
