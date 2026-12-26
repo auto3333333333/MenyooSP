@@ -58,12 +58,12 @@ GetModelInfo_t GetModelInfo;
 std::unordered_map<unsigned int, std::string> g_vehicleHashes;
 CallHook<InitVehicleArchetype_t>* g_InitVehicleArchetype = nullptr;
 CVehicleModelInfo* initVehicleArchetype_stub(const char* name, bool a2, unsigned int a3) {
-	addlog(ige::LogType::LOG_DEBUG, "getting hashkey for " + std::string(name));
+	addlog(ige::LogType::LOG_DEBUG, "ハッシュキーを取得中: " + std::string(name));
 	g_vehicleHashes.insert({ GET_HASH_KEY(name), boost::to_lower_copy(name) });
 	return g_InitVehicleArchetype->fn(name, a2, a3);
 }
 
-// InitVehicleArchetype has been inlined in Enhanced, instead we hook one of functions which are called after it and take its first parameter.
+// Enhanced版ではInitVehicleArchetypeがインライン化されたため、代わりにその後に呼ばれる関数の一つをフックし、第1引数を取得する。
 CallHook<InitVehicleArchetypeEnhanced_t>* g_InitVehicleArchetypeEnhanced = nullptr;
 CVehicleModelInfo* initVehicleArchetypeEnhanced_stub(uint32_t a1, const char* name) {
 	g_vehicleHashes.insert({ GET_HASH_KEY(name), name });
@@ -71,43 +71,43 @@ CVehicleModelInfo* initVehicleArchetypeEnhanced_stub(uint32_t a1, const char* na
 }
 
 static void setupVehicleArchetypeHook() {
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for vehicle archetype init hook");
+	addlog(ige::LogType::LOG_DEBUG, "乗り物アーキタイプ初期化フックを検索中");
 
 	if (g_isEnhanced) {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: InitVehicleArchetypeEnhanced");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: InitVehicleArchetypeEnhanced");
 		auto addr = MemryScan::PatternScanner::FindPattern("e8 ? ? ? ? 43 89 44 2c");
 		if (!addr) {
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: InitVehicleArchetypeEnhanced");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: InitVehicleArchetypeEnhanced");
 			return;
 		}
-		addlog(ige::LogType::LOG_TRACE, "Pattern found: InitVehicleArchetypeEnhanced at " + std::to_string(addr));
+		addlog(ige::LogType::LOG_TRACE, "パターンを検出: InitVehicleArchetypeEnhanced アドレス: " + std::to_string(addr));
 		g_InitVehicleArchetypeEnhanced = HookManager::SetCall(addr, initVehicleArchetypeEnhanced_stub);
 	}
 	else {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: InitVehicleArchetype");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: InitVehicleArchetype");
 		auto addr = GTAmemory::FindPattern("\xE8\x00\x00\x00\x00\x48\x8B\x4D\xE0\x48\x8B\x11", "x????xxxxxxx");
 		if (!addr) {
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: InitVehicleArchetype");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: InitVehicleArchetype");
 			return;
 		}
-		addlog(ige::LogType::LOG_TRACE, "Pattern found: InitVehicleArchetype at " + std::to_string(addr));
+		addlog(ige::LogType::LOG_TRACE, "パターンを検出: InitVehicleArchetype アドレス: " + std::to_string(addr));
 		g_InitVehicleArchetype = HookManager::SetCall(addr, initVehicleArchetype_stub);
 	}
 }
 
 static uintptr_t scanUI3DPattern(const char* name, const char* pattern) {
-	addlog(ige::LogType::LOG_TRACE, std::string("Scanning pattern: ") + name);
+	addlog(ige::LogType::LOG_TRACE, std::string("パターンをスキャン中: ") + name);
 	auto addr = MemryScan::PatternScanner::FindPattern(pattern);
 	if (addr)
-		addlog(ige::LogType::LOG_TRACE, std::string("Pattern found: ") + name + " at " + std::to_string(addr));
+		addlog(ige::LogType::LOG_TRACE, std::string("パターンを検出: ") + name + " アドレス: " + std::to_string(addr));
 	else
-		addlog(ige::LogType::LOG_ERROR, std::string("Pattern not found: ") + name);
+		addlog(ige::LogType::LOG_ERROR, std::string("パターンが見つかりません: ") + name);
 	return static_cast<uintptr_t>(addr);
 }
 
-// UI3DDrawManager (3D vehicle/map previews). Two ped-only steps are hooked so the scene can show non-ped entities.
+// UI3DDrawManager(乗り物/マップの3Dプレビュー)。Ped以外のエンティティも表示できるよう、Ped専用の2つの処理をフックする。
 static void setupUI3DSceneHooks() {
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for UI3DScene hooks");
+	addlog(ige::LogType::LOG_DEBUG, "UI3DSceneのフックを検索中");
 	auto rel32 = [](uintptr_t insn, int dispOffset, int insnLen) { return insn + insnLen + *reinterpret_cast<int32_t*>(insn + dispOffset); };
 	UI3DScene::Addresses a{};
 
@@ -142,7 +142,7 @@ static void setupUI3DSceneHooks() {
 	}
 
 	if (!UI3DScene::Init(a))
-		addlog(ige::LogType::LOG_ERROR, "UI3DScene: 3D previews unavailable");
+		addlog(ige::LogType::LOG_ERROR, "UI3DScene: 3Dプレビューは利用できません");
 }
 
 void setupHooks() {
@@ -212,17 +212,17 @@ namespace MemryScan
 
 		while (iss >> w)
 		{
-			if (w.data()[0] == '?') // Wildcard
+			if (w.data()[0] == '?') // ワイルドカード
 			{
 				p.push_back(PatternByte());
 			}
-			else if (w.length() == 2 && isxdigit(static_cast<unsigned char>(w.data()[0])) && isxdigit(static_cast<unsigned char>(w.data()[1]))) // Hex
+			else if (w.length() == 2 && isxdigit(static_cast<unsigned char>(w.data()[0])) && isxdigit(static_cast<unsigned char>(w.data()[1]))) // 16進数
 			{
 				p.push_back(PatternByte(w));
 			}
 			else
 			{
-				return NULL; // Bad
+				return NULL; // 不正な値
 			}
 		}
 
@@ -247,7 +247,7 @@ namespace MemryScan
 			}
 		}
 
-		addlog(ige::LogType::LOG_ERROR, "Pattern " + s + " not found");
+		addlog(ige::LogType::LOG_ERROR, "パターン " + s + " が見つかりません");
 
 		return NULL;
 	}
@@ -305,7 +305,7 @@ namespace MemryScan
 	}
 	DWORD64 PatternScanner::FindPattern(const char* bMaskc, const char* sMaskc)
 	{
-		// Game Base & Size
+		// ゲームのベースアドレスとサイズ
 		static DWORD64 pGameBase = (DWORD64)g_MainModule;
 		static uint32_t pGameSize = 0;
 		if (!pGameSize)
@@ -314,7 +314,7 @@ namespace MemryScan
 			pGameSize = info.SizeOfImage;
 		}
 
-		// Scan
+		// スキャン
 		for (uint32_t i = 0; i < pGameSize; i++)
 		{
 			if (CompareMemory((uint8_t*)(pGameBase + i), (uint8_t*)bMaskc, sMaskc))
@@ -403,13 +403,13 @@ class CPedVariationInfoCollection;
 class CPedVariationInfo;
 class CPedPropInfo;
 
-// Ped Variation Collections - Offsets 
-uint8_t g_collectionInfoHashOffset;     // read uint8 at offset 2 from pattern
-uint8_t g_dynamicEntityArchetypeOffset;  // read uint8 at offset 3 from pattern  
-int32_t g_pedModelInfoVarInfoCollectionOffset; // read int32 at offset 4 from pattern
-uint8_t g_variationInfoPropInfoOffset;    // read uint8 at offset 3 from pattern
+// Pedバリエーションコレクション - オフセット
+uint8_t g_collectionInfoHashOffset;     // パターンのオフセット2からuint8を読み取る
+uint8_t g_dynamicEntityArchetypeOffset;  // パターンのオフセット3からuint8を読み取る
+int32_t g_pedModelInfoVarInfoCollectionOffset; // パターンのオフセット4からint32を読み取る
+uint8_t g_variationInfoPropInfoOffset;    // パターンのオフセット3からuint8を読み取る
 
-// Ped Variation Collections - Function pointers
+// Pedバリエーションコレクション - 関数ポインター
 int(*g_GetGlobalDrawableIndex)(CPedVariationInfoCollection*, int, uint32_t, uint32_t);
 int(*g_GetGlobalPropIndex)(CPedVariationInfoCollection*, int, uint32_t, uint32_t);
 int(*g_GetDlcDrawableIdx)(CPedVariationInfoCollection*, uint32_t, uint32_t);
@@ -551,7 +551,7 @@ private:
 		return ~((num1 | -num1) >> 63);
 	}
 };
-// Ped Variation Collections classes
+// Pedバリエーションコレクションのクラス
 class CPedVariationInfoCollection
 {
 public:
@@ -595,7 +595,7 @@ struct EntityPoolTask
 
 		return (uintptr_t)(0);
 	}
-	// Unchanged in Enhanced.
+	// Enhanced版でも変更なし。
 	static int GetModelHashFromFwArcheType(uintptr_t fwArcheTypeAddress)
 	{
 		if (fwArcheTypeAddress)
@@ -627,7 +627,7 @@ struct EntityPoolTask
 		if (_posCheck)
 		{
 			float position[3];
-			GTAmemory::GetEntityPos(address, position); // replaced _getEntityPos with a call to GetEntityPos which implements the same function for enhanced (because it was inlined), and calls the old function for legacy.
+			GTAmemory::GetEntityPos(address, position); // _getEntityPosをGetEntityPosの呼び出しに置き換えた。Enhanced版では(インライン化されたため)同じ機能を自前で実装し、Legacy版では従来の関数を呼ぶ。
 
 			if (Vector3::Subtract(_position, Vector3(position[0], position[1], position[2])).LengthSquared() > _radiusSquared)
 			{
@@ -638,7 +638,7 @@ struct EntityPoolTask
 		if (_modelCheck)
 		{
 			if (g_isEnhanced) {
-				// This should be equivalent to what we have in legacy.
+				// Legacy版の処理と同等になるはず。
 				int modelHash = GetModelHashFromEntity(address);
 				for (int hash : _modelHashes) {
 					if (modelHash == hash)
@@ -710,7 +710,7 @@ struct EntityPoolTask
 		{
 			if (*GTAmemory::_vehiclePoolAddress)
 			{
-				// could definitely be refactored to avoid the duplicate code
+				// 重複コードはリファクタリングで解消できる
 				if (g_isEnhanced) {
 
 					VehiclePoolEnhanced* vehiclePool = *reinterpret_cast<VehiclePoolEnhanced**>(*GTAmemory::_vehiclePoolAddress);
@@ -937,7 +937,7 @@ static bool IsPtfxEntityUsable(uint64_t entity)
 	if (entity == 0)
 		return false;
 
-	// Cache vptr and the vfunc at 0x28
+	// vptrと0x28の仮想関数をキャッシュ
 	if (!s_isPtfxEntityUsableVFunc || s_ptfxEntityVPtr == 0)
 	{
 		s_ptfxEntityVPtr = *reinterpret_cast<uint64_t*>(entity);
@@ -1103,124 +1103,124 @@ void GTAmemory::Init()
 {
 	UINT64 address;
 
-	// Get relative address and add it to the instruction address.
-	// 3 bytes equal the size of the opcode and its first argument. 7 bytes are the length of opcode and all its parameters
-	addlog(ige::LogType::LOG_DEBUG, "Starting GTAmemory::Init for " + std::string(g_isEnhanced ? "Enhanced" : "Legacy"));
+	// 相対アドレスを取得し、命令のアドレスに加算する。
+	// 3バイトはオペコードと第1引数のサイズ、7バイトはオペコードと全引数の長さ
+	addlog(ige::LogType::LOG_DEBUG, "GTAmemory::Initを開始: " + std::string(g_isEnhanced ? "Enhanced" : "Legacy"));
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for BlipList address");
+	addlog(ige::LogType::LOG_DEBUG, "BlipList のアドレスを検索中");
 	if (g_isEnhanced) {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: BlipList (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: BlipList (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("48 8d 3d ? ? ? ? 48 8b 04 f7");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: BlipList (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: BlipList (Enhanced) アドレス: " + std::to_string(address));
 			_blipList = reinterpret_cast<BlipList*>(*reinterpret_cast<int*>(address + 3) + address + 7);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: BlipList (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: BlipList (Enhanced)");
 		}
 	}
 	else {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: BlipList (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: BlipList (Legacy)");
 		address = MemryScan::PatternScanner::FindPattern("3b 35 ? ? ? ? 74 ? 48 81 fd");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: BlipList (Legacy) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: BlipList (Legacy) アドレス: " + std::to_string(address));
 			_blipList = reinterpret_cast<BlipList*>(*reinterpret_cast<int*>(address - 4) + address);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: BlipList (Legacy)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: BlipList (Legacy)");
 		}
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for gxtLabelFromHashFuncAddr");
+	addlog(ige::LogType::LOG_DEBUG, "gxtLabelFromHashFuncAddr を検索中");
 	if (g_isEnhanced) {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: gxtLabelFromHashFuncAddr (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: gxtLabelFromHashFuncAddr (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("41 57 41 56 56 57 53 48 83 ec ? 89 d7 49 89 ce");
 	}
 	else {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: gxtLabelFromHashFuncAddr (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: gxtLabelFromHashFuncAddr (Legacy)");
 		address = FindPattern("\x48\x89\x5C\x24\x08\x48\x89\x6C\x24\x18\x89\x54\x24\x10\x56\x57\x41\x56\x48\x83\xEC\x20\x48\x8B\xD9", "xxxxxxxxxxxxxxxxxxxxxxxxx");
 	}
 	if (address)
 	{
-		addlog(ige::LogType::LOG_TRACE, "Pattern found: gxtLabelFromHashFuncAddr at " + std::to_string(address));
+		addlog(ige::LogType::LOG_TRACE, "パターンを検出: gxtLabelFromHashFuncAddr アドレス: " + std::to_string(address));
 		_gxtLabelFromHashFuncAddr = reinterpret_cast<char* (__fastcall*)(UINT64, unsigned int)>(address);
 	}
 	else
 	{
-		addlog(ige::LogType::LOG_ERROR, "Pattern not found: gxtLabelFromHashFuncAddr");
+		addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: gxtLabelFromHashFuncAddr");
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for gxtLabelFromHashAddr1");
+	addlog(ige::LogType::LOG_DEBUG, "gxtLabelFromHashAddr1 を検索中");
 	if (g_isEnhanced) {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: gxtLabelFromHashAddr1 (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: gxtLabelFromHashAddr1 (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("85 c0 74 ? 48 8d 0d ? ? ? ? 48 89 da e8");
 	}
 	else {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: gxtLabelFromHashAddr1 (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: gxtLabelFromHashAddr1 (Legacy)");
 		address = FindPattern("\x84\xC0\x74\x34\x48\x8D\x0D\x00\x00\x00\x00\x48\x8B\xD3", "xxxxxxx????xxx");
 	}
 	if (address)
 	{
-		addlog(ige::LogType::LOG_TRACE, "Pattern found: gxtLabelFromHashAddr1 at " + std::to_string(address));
+		addlog(ige::LogType::LOG_TRACE, "パターンを検出: gxtLabelFromHashAddr1 アドレス: " + std::to_string(address));
 		_gxtLabelFromHashAddr1 = *reinterpret_cast<int*>(address + 7) + address + 11;
 	}
 	else
 	{
-		addlog(ige::LogType::LOG_ERROR, "Pattern not found: gxtLabelFromHashAddr1");
+		addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: gxtLabelFromHashAddr1");
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for entity address functions");
+	addlog(ige::LogType::LOG_DEBUG, "エンティティアドレス関数を検索中");
 	if (g_isEnhanced) {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: EntityAddressFunc (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: EntityAddressFunc (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("41 8b 4c 1c ? e8");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: EntityAddressFunc (Enhanced) at " + std::to_string(address));
-			// This function is not 100% the same as in legacy. The one from legacy was inlined in Enhanced, 
-			// so that we can only call the function that returns an entitys address from its guid, but need to implement the vfunc call that comes after it on our own.
-			// That vfunc doesn't always take the same parameters, and it seems to not be necessary for the correct functioning of this function,
-			// so we will leave it out in general, and implement it for some specific functions (see GetPtfxAddress).
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: EntityAddressFunc (Enhanced) アドレス: " + std::to_string(address));
+			// この関数はLegacy版と完全には同じではない。Legacy版の関数はEnhanced版でインライン化されたため、
+			// GUIDからエンティティのアドレスを返す関数だけを呼び、その後の仮想関数呼び出しは自前で実装する必要がある。
+			// その仮想関数は引数が常に同じではなく、この関数の動作には不要と思われるため、
+			// 基本的には省略し、特定の関数にのみ実装する(GetPtfxAddressを参照)。
 			_entityAddressFunc = reinterpret_cast<uintptr_t(*)(int)>(*reinterpret_cast<int*>(address + 6) + address + 10);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: EntityAddressFunc (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: EntityAddressFunc (Enhanced)");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: PlayerAddressFunc (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: PlayerAddressFunc (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("89 f1 b2 ? e8 ? ? ? ? 31 c9 48");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: PlayerAddressFunc (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: PlayerAddressFunc (Enhanced) アドレス: " + std::to_string(address));
 			_playerAddressFunc = reinterpret_cast<uintptr_t(*)(int)>(*reinterpret_cast<int*>(address + 5) + address + 9);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: PlayerAddressFunc (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: PlayerAddressFunc (Enhanced)");
 		}
 
-		// entityPositionFunc was inlined in Enhanced. We reimplement it ourselves.
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: EntityPosVFuncSecondArgument (Enhanced)");
+		// entityPositionFuncはEnhanced版でインライン化されたため、自前で再実装する。
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: EntityPosVFuncSecondArgument (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("0f 84 ? ? ? ? f3 0f 10 bc 24 30 01 00 00");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: EntityPosVFuncSecondArgument (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: EntityPosVFuncSecondArgument (Enhanced) アドレス: " + std::to_string(address));
 			s_entityPosVFuncSecondArgument = (uint64_t)(*(int*)(address - 12) + address - 8);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: EntityPosVFuncSecondArgument (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: EntityPosVFuncSecondArgument (Enhanced)");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: PedEntityPosSecondCheckOffset (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: PedEntityPosSecondCheckOffset (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("31 c0 80 7f ? ? 48 0f 45 f8 0f 85 ? ? ? ? e9");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: PedEntityPosSecondCheckOffset (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: PedEntityPosSecondCheckOffset (Enhanced) アドレス: " + std::to_string(address));
 			address = *(int*)(address + 17) + address + 21;
 			s_pedEntityPosSecondCheckOffset = *(int*)(address + 2);
 			address = *(int*)(address + 14) + address + 18;
@@ -1228,243 +1228,243 @@ void GTAmemory::Init()
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: PedEntityPosSecondCheckOffset (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: PedEntityPosSecondCheckOffset (Enhanced)");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: EntityPosFloatsOffset (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: EntityPosFloatsOffset (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("0f 28 8f ? ? ? ? f3 0f 10 b7 ? ? ? ? f3 0f 16 c1");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: EntityPosFloatsOffset (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: EntityPosFloatsOffset (Enhanced) アドレス: " + std::to_string(address));
 			s_entityPosFloatsOffset = *(int*)(address + 3);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: EntityPosFloatsOffset (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: EntityPosFloatsOffset (Enhanced)");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: EntityInternalTypeOffset (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: EntityInternalTypeOffset (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("48 89 d6 0f b6 42 ? 04 ? 3c ? 0f 87 ? ? ? ? e9");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: EntityInternalTypeOffset (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: EntityInternalTypeOffset (Enhanced) アドレス: " + std::to_string(address));
 			address = *(int*)(address + 13) + address + 17;
 			address = *(int*)(address + 1) + address + 5;
 			s_entityInternalTypeOffset = *(byte*)(address + 2);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: EntityInternalTypeOffset (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: EntityInternalTypeOffset (Enhanced)");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: EntityModel1Func (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: EntityModel1Func (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("0c ? 88 46 ? 48 8b 4e ? e8");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: EntityModel1Func (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: EntityModel1Func (Enhanced) アドレス: " + std::to_string(address));
 			_entityModel1Func = reinterpret_cast<UINT64(*)(UINT64)>(*reinterpret_cast<int*>(address + 10) + address + 14);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: EntityModel1Func (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: EntityModel1Func (Enhanced)");
 		}
 	}
 	else {
 		if (GTAmemory::GetGameVersion() >= eGameVersion::VER_1_0_1290_1_STEAM)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: EntityAddressFunc (Legacy, >=1290.1)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: EntityAddressFunc (Legacy, >=1290.1)");
 			address = FindPattern("\xE8\x00\x00\x00\x00\x48\x8B\xD8\x48\x85\xC0\x74\x2E\x48\x83\x3D", "x????xxxxxxxxxxx");
 			if (address)
 			{
-				addlog(ige::LogType::LOG_TRACE, "Pattern found: EntityAddressFunc (Legacy) at " + std::to_string(address));
+				addlog(ige::LogType::LOG_TRACE, "パターンを検出: EntityAddressFunc (Legacy) アドレス: " + std::to_string(address));
 				_entityAddressFunc = reinterpret_cast<uintptr_t(*)(int)>(*reinterpret_cast<int*>(address + 1) + address + 5);
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_ERROR, "Pattern not found: EntityAddressFunc (Legacy)");
+				addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: EntityAddressFunc (Legacy)");
 			}
 
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: PlayerAddressFunc (Legacy, >=1290.1)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: PlayerAddressFunc (Legacy, >=1290.1)");
 			address = FindPattern("\xB2\x01\xE8\x00\x00\x00\x00\x48\x85\xC0\x74\x1C\x8A\x88", "xxx????xxxxxxx");
 			if (address)
 			{
-				addlog(ige::LogType::LOG_TRACE, "Pattern found: PlayerAddressFunc (Legacy) at " + std::to_string(address));
+				addlog(ige::LogType::LOG_TRACE, "パターンを検出: PlayerAddressFunc (Legacy) アドレス: " + std::to_string(address));
 				_playerAddressFunc = reinterpret_cast<uintptr_t(*)(int)>(*reinterpret_cast<int*>(address + 3) + address + 7);
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_ERROR, "Pattern not found: PlayerAddressFunc (Legacy)");
+				addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: PlayerAddressFunc (Legacy)");
 			}
 
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: EntityPositionFunc / EntityModel1Func / EntityModel2Func (Legacy, >=1290.1)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: EntityPositionFunc / EntityModel1Func / EntityModel2Func (Legacy, >=1290.1)");
 			address = FindPattern("\x48\x8B\xDA\xE8\x00\x00\x00\x00\xF3\x0F\x10\x44\x24", "xxxx????xxxxx");
 			if (address)
 			{
-				addlog(ige::LogType::LOG_TRACE, "Pattern found: EntityPositionFunc (Legacy) at " + std::to_string(address));
+				addlog(ige::LogType::LOG_TRACE, "パターンを検出: EntityPositionFunc (Legacy) アドレス: " + std::to_string(address));
 				_entityPositionFunc = reinterpret_cast<UINT64(*)(UINT64, float*)>(address - 6);
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_ERROR, "Pattern not found: EntityPositionFunc (Legacy)");
+				addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: EntityPositionFunc (Legacy)");
 			}
 
 			address = FindPattern("\x0F\x85\x00\x00\x00\x00\x48\x8B\x4B\x20\xE8\x00\x00\x00\x00\x48\x8B\xC8", "xx????xxxxx????xxx");
 			if (address)
 			{
-				addlog(ige::LogType::LOG_TRACE, "Pattern found: EntityModel1Func (Legacy) at " + std::to_string(address));
+				addlog(ige::LogType::LOG_TRACE, "パターンを検出: EntityModel1Func (Legacy) アドレス: " + std::to_string(address));
 				_entityModel1Func = reinterpret_cast<UINT64(*)(UINT64)>(*reinterpret_cast<int*>(address + 11) + address + 15);
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_ERROR, "Pattern not found: EntityModel1Func (Legacy)");
+				addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: EntityModel1Func (Legacy)");
 			}
 
 			address = FindPattern("\x45\x33\xC9\x3B\x05", "xxxxx");
 			if (address)
 			{
-				addlog(ige::LogType::LOG_TRACE, "Pattern found: EntityModel2Func (Legacy) at " + std::to_string(address));
+				addlog(ige::LogType::LOG_TRACE, "パターンを検出: EntityModel2Func (Legacy) アドレス: " + std::to_string(address));
 				_entityModel2Func = reinterpret_cast<UINT64(*)(UINT64)>(address - 0x46);
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_ERROR, "Pattern not found: EntityModel2Func (Legacy)");
+				addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: EntityModel2Func (Legacy)");
 			}
 
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: PickupObjectPoolAddress (Legacy, >=1290.1)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: PickupObjectPoolAddress (Legacy, >=1290.1)");
 			address = FindPattern("\x4C\x8B\x05\x00\x00\x00\x00\x40\x8A\xF2\x8B\xE9", "xxx????xxxxx");
 			if (address)
 			{
-				addlog(ige::LogType::LOG_TRACE, "Pattern found: PickupObjectPoolAddress (Legacy) at " + std::to_string(address));
+				addlog(ige::LogType::LOG_TRACE, "パターンを検出: PickupObjectPoolAddress (Legacy) アドレス: " + std::to_string(address));
 				_pickupObjectPoolAddress = reinterpret_cast<UINT64*>(*reinterpret_cast<int*>(address + 3) + address + 7);
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_ERROR, "Pattern not found: PickupObjectPoolAddress (Legacy)");
+				addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: PickupObjectPoolAddress (Legacy)");
 			}
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: EntityAddressFunc (Legacy, <1290.1)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: EntityAddressFunc (Legacy, <1290.1)");
 			address = FindPattern("\x33\xFF\xE8\x00\x00\x00\x00\x48\x85\xC0\x74\x58", "xxx????xxxxx");
 			if (address)
 			{
-				addlog(ige::LogType::LOG_TRACE, "Pattern found: EntityAddressFunc (Legacy) at " + std::to_string(address));
+				addlog(ige::LogType::LOG_TRACE, "パターンを検出: EntityAddressFunc (Legacy) アドレス: " + std::to_string(address));
 				_entityAddressFunc = reinterpret_cast<UINT64(*)(int)>(*reinterpret_cast<int*>(address + 3) + address + 7);
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_ERROR, "Pattern not found: EntityAddressFunc (Legacy)");
+				addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: EntityAddressFunc (Legacy)");
 			}
 
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: PlayerAddressFunc (Legacy, <1290.1)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: PlayerAddressFunc (Legacy, <1290.1)");
 			address = FindPattern("\xB2\x01\xE8\x00\x00\x00\x00\x33\xC9\x48\x85\xC0\x74\x3B", "xxx????xxxxxxx");
 			if (address)
 			{
-				addlog(ige::LogType::LOG_TRACE, "Pattern found: PlayerAddressFunc (Legacy) at " + std::to_string(address));
+				addlog(ige::LogType::LOG_TRACE, "パターンを検出: PlayerAddressFunc (Legacy) アドレス: " + std::to_string(address));
 				_playerAddressFunc = reinterpret_cast<UINT64(*)(int)>(*reinterpret_cast<int*>(address + 3) + address + 7);
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_ERROR, "Pattern not found: PlayerAddressFunc (Legacy)");
+				addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: PlayerAddressFunc (Legacy)");
 			}
 
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: EntityPositionFunc (Legacy, <1290.1)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: EntityPositionFunc (Legacy, <1290.1)");
 			address = FindPattern("\x48\x8B\xC8\xE8\x00\x00\x00\x00\xF3\x0F\x10\x54\x24\x00\xF3\x0F\x10\x4C\x24\x00\xF3\x0F\x10", "xxxx????xxxxx?xxxxx?xxx");
 			if (address)
 			{
-				addlog(ige::LogType::LOG_TRACE, "Pattern found: EntityPositionFunc (Legacy) at " + std::to_string(address));
+				addlog(ige::LogType::LOG_TRACE, "パターンを検出: EntityPositionFunc (Legacy) アドレス: " + std::to_string(address));
 				_entityPositionFunc = reinterpret_cast<UINT64(*)(UINT64, float*)>(*reinterpret_cast<int*>(address + 4) + address + 8);
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_ERROR, "Pattern not found: EntityPositionFunc (Legacy)");
+				addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: EntityPositionFunc (Legacy)");
 			}
 
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: EntityModel1Func / EntityModel2Func (Legacy, <1290.1)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: EntityModel1Func / EntityModel2Func (Legacy, <1290.1)");
 			address = FindPattern("\x25\xFF\xFF\xFF\x3F\x89\x44\x24\x38\xE8\x00\x00\x00\x00\x48\x85\xC0\x74\x03", "xxxxxxxxxx????xxxxx");
 			if (address)
 			{
-				addlog(ige::LogType::LOG_TRACE, "Pattern found: EntityModel1Func / EntityModel2Func (Legacy) at " + std::to_string(address));
+				addlog(ige::LogType::LOG_TRACE, "パターンを検出: EntityModel1Func / EntityModel2Func (Legacy) アドレス: " + std::to_string(address));
 				_entityModel1Func = reinterpret_cast<UINT64(*)(UINT64)>(*reinterpret_cast<int*>(address - 61) + address - 57);
 				_entityModel2Func = reinterpret_cast<UINT64(*)(UINT64)>(*reinterpret_cast<int*>(address + 10) + address + 14);
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_ERROR, "Pattern not found: EntityModel1Func / EntityModel2Func (Legacy)");
+				addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: EntityModel1Func / EntityModel2Func (Legacy)");
 			}
 
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: PickupObjectPoolAddress (Legacy, <1290.1)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: PickupObjectPoolAddress (Legacy, <1290.1)");
 			address = FindPattern("\x8B\xF0\x48\x8B\x05\x00\x00\x00\x00\xF3\x0F\x59\xF6", "xxxxx????xxxx");
 			if (address)
 			{
-				addlog(ige::LogType::LOG_TRACE, "Pattern found: PickupObjectPoolAddress (Legacy) at " + std::to_string(address));
+				addlog(ige::LogType::LOG_TRACE, "パターンを検出: PickupObjectPoolAddress (Legacy) アドレス: " + std::to_string(address));
 				_pickupObjectPoolAddress = reinterpret_cast<UINT64*>(*reinterpret_cast<int*>(address + 5) + address + 9);
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_ERROR, "Pattern not found: PickupObjectPoolAddress (Legacy)");
+				addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: PickupObjectPoolAddress (Legacy)");
 			}
 		}
 	}
 
-	// This function was inlined in Enhanced, so we reimplement it ourselves.
+	// この関数はEnhanced版でインライン化されたため、自前で再実装する。
 	if (!g_isEnhanced) {
-		addlog(ige::LogType::LOG_DEBUG, "Scanning for _ptfxAddressFunc address");
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: PtfxAddressFunc (Legacy)");
+		addlog(ige::LogType::LOG_DEBUG, "_ptfxAddressFunc のアドレスを検索中");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: PtfxAddressFunc (Legacy)");
 		address = FindPattern("\x74\x21\x48\x8B\x48\x20\x48\x85\xC9\x74\x18\x48\x8B\xD6\xE8", "xxxxxxxxxxxxxxx");
 		if (address) address -= 10;
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: PtfxAddressFunc (Legacy) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: PtfxAddressFunc (Legacy) アドレス: " + std::to_string(address));
 			_ptfxAddressFunc = reinterpret_cast<UINT64(*)(int)>(*reinterpret_cast<int*>(address) + address + 4);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: PtfxAddressFunc (Legacy)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: PtfxAddressFunc (Legacy)");
 		}
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for _addEntityToPoolFunc address");
+	addlog(ige::LogType::LOG_DEBUG, "_addEntityToPoolFunc のアドレスを検索中");
 	if (g_isEnhanced) {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: AddEntityToPoolFunc (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: AddEntityToPoolFunc (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("56 57 48 83 ec ? 48 89 cf 48 8d 71 ? 8b 15");
 	}
 	else {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: AddEntityToPoolFunc (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: AddEntityToPoolFunc (Legacy)");
 		address = FindPattern("\x48\xF7\xF9\x49\x8B\x48\x08\x48\x63\xD0\xC1\xE0\x08\x0F\xB6\x1C\x11\x03\xD8", "xxxxxxxxxxxxxxxxxxx");
 	}
 	if (address) {
-		addlog(ige::LogType::LOG_TRACE, "Pattern found: AddEntityToPoolFunc at " + std::to_string(address));
+		addlog(ige::LogType::LOG_TRACE, "パターンを検出: AddEntityToPoolFunc アドレス: " + std::to_string(address));
 		_addEntityToPoolFunc = reinterpret_cast<int(*)(UINT64)>(address - (g_isEnhanced ? 0 : 0x68));
 	}
 	else
 	{
-		addlog(ige::LogType::LOG_ERROR, "Pattern not found: AddEntityToPoolFunc");
+		addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: AddEntityToPoolFunc");
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for _vehiclePoolAddress address");
+	addlog(ige::LogType::LOG_DEBUG, "_vehiclePoolAddress のアドレスを検索中");
 	if (g_isEnhanced) {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: VehiclePoolAddress (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: VehiclePoolAddress (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("48 8b 05 ? ? ? ? 48 85 c0 74 ? 4c 8b 00");
 	}
 	else {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: VehiclePoolAddress (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: VehiclePoolAddress (Legacy)");
 		address = FindPattern("\x48\x8B\x05\x00\x00\x00\x00\xF3\x0F\x59\xF6\x48\x8B\x08", "xxx????xxxxxxx");
 	}
 	if (address)
 	{
-		addlog(ige::LogType::LOG_TRACE, "Pattern found: VehiclePoolAddress at " + std::to_string(address));
+		addlog(ige::LogType::LOG_TRACE, "パターンを検出: VehiclePoolAddress アドレス: " + std::to_string(address));
 		_vehiclePoolAddress = reinterpret_cast<UINT64*>(*reinterpret_cast<int*>(address + 3) + address + 7);
 	}
 	else
 	{
-		addlog(ige::LogType::LOG_ERROR, "Pattern not found: VehiclePoolAddress");
+		addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: VehiclePoolAddress");
 	}
 
 	if (!g_isEnhanced) {
-		addlog(ige::LogType::LOG_DEBUG, "Scanning for legacy entity/ped/object pool addresses");
+		addlog(ige::LogType::LOG_DEBUG, "Legacy版のエンティティ/Ped/オブジェクトプールのアドレスを検索中");
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: EntityPoolAddress (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: EntityPoolAddress (Legacy)");
 		if (GTAmemory::GetGameVersion() >= eGameVersion::VER_1_0_3788_0) {
 			address = FindPattern("\x4C\x8B\x05\x00\x00\x00\x00\x41\x3B\x50\x00\x7D\x00\x49\x8B\x40", "xxx????xxx?x?xxx");
 		}
@@ -1473,453 +1473,453 @@ void GTAmemory::Init()
 		}
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: EntityPoolAddress (Legacy) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: EntityPoolAddress (Legacy) アドレス: " + std::to_string(address));
 			_entityPoolAddress = reinterpret_cast<UINT64*>(*reinterpret_cast<int*>(address + 3) + address + 7);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: EntityPoolAddress (Legacy)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: EntityPoolAddress (Legacy)");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: PedPoolAddress (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: PedPoolAddress (Legacy)");
 		address = FindPattern("\x48\x8B\x05\x00\x00\x00\x00\x41\x0F\xBF\xC8\x0F\xBF\x40\x10", "xxx????xxxxxxxx");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: PedPoolAddress (Legacy) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: PedPoolAddress (Legacy) アドレス: " + std::to_string(address));
 			_pedPoolAddress = reinterpret_cast<UINT64*>(*reinterpret_cast<int*>(address + 3) + address + 7);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: PedPoolAddress (Legacy)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: PedPoolAddress (Legacy)");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: ObjectPoolAddress (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: ObjectPoolAddress (Legacy)");
 		address = FindPattern("\x48\x8B\x05\x00\x00\x00\x00\x8B\x78\x10\x85\xFF", "xxx????xxxxx");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: ObjectPoolAddress (Legacy) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: ObjectPoolAddress (Legacy) アドレス: " + std::to_string(address));
 			_objectPoolAddress = reinterpret_cast<UINT64*>(*reinterpret_cast<int*>(address + 3) + address + 7);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: ObjectPoolAddress (Legacy)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: ObjectPoolAddress (Legacy)");
 		}
 		//addlog(ige::LogType::LOG_DEBUG, "Finding _cameraPoolAddress address");
 		//address = FindPattern("\x48\x8B\xC8\xEB\x02\x33\xC9\x48\x85\xC9\x74\x26", "xxxxxxxxxxxx") - 9;
 		//_cameraPoolAddress = reinterpret_cast<UINT64*>(*reinterpret_cast<int*>(address) + address + 4);  ///crashes in latest build (2.5.0a5.8), but seems to work without it, so we will leave it out for now
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for CreateNmMessageFunc address");
+	addlog(ige::LogType::LOG_DEBUG, "CreateNmMessageFunc のアドレスを検索中");
 	if (g_isEnhanced)
 	{
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: CreateNmMessageFunc (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: CreateNmMessageFunc (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("56 48 83 ec ? 48 89 ce 48 89 11 44 89 41");
 	}
 	else
 	{
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: CreateNmMessageFunc (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: CreateNmMessageFunc (Legacy)");
 		address = MemryScan::PatternScanner::FindPattern("\x40\x53\x48\x83\xEC\x20\x83\x61\x0C\x00\x44\x89\x41\x08\x49\x63\xC0", "xxxxxxxxxxxxxxxxx");
 	}
 
 	if (address)
 	{
-		addlog(ige::LogType::LOG_TRACE, "Pattern found: CreateNmMessageFunc at " + std::to_string(address));
+		addlog(ige::LogType::LOG_TRACE, "パターンを検出: CreateNmMessageFunc アドレス: " + std::to_string(address));
 		CreateNmMessageFunc = reinterpret_cast<UINT64(*)(uint64_t, uint64_t, int)>(address);
 	}
 	else
 	{
-		addlog(ige::LogType::LOG_ERROR, "Pattern not found: CreateNmMessageFunc");
+		addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: CreateNmMessageFunc");
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for GiveNmMessageFunc address");
+	addlog(ige::LogType::LOG_DEBUG, "GiveNmMessageFunc のアドレスを検索中");
 	if (g_isEnhanced)
 	{
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: GiveNmMessageFunc (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: GiveNmMessageFunc (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("44 8b 89 ? ? ? ? b9");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: GiveNmMessageFunc (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: GiveNmMessageFunc (Enhanced) アドレス: " + std::to_string(address));
 			GiveNmMessageFunc = reinterpret_cast<void(*)(uint64_t, void*, uint64_t)>(address);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: GiveNmMessageFunc (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: GiveNmMessageFunc (Enhanced)");
 		}
 	}
 	else
 	{
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: GiveNmMessageFunc (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: GiveNmMessageFunc (Legacy)");
 		address = MemryScan::PatternScanner::FindPattern("\x0F\x84\x8B\x00\x00\x00\x48\x8B\x47\x30\x48\x8B\x48\x10\x48\x8B\x51\x20\x80\x7A\x10\x0A", "xxxxxxxxxxxxxxxxxxxxxx");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: GiveNmMessageFunc (Legacy) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: GiveNmMessageFunc (Legacy) アドレス: " + std::to_string(address));
 			GiveNmMessageFunc = reinterpret_cast<void(*)(uint64_t, void*, uint64_t)>((UINT64*)(*(int*)(address - 0x1E) + address - 0x1A));
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: GiveNmMessageFunc (Legacy)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: GiveNmMessageFunc (Legacy)");
 		}
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for SetNmIntAddress");
+	addlog(ige::LogType::LOG_DEBUG, "SetNmIntAddress を検索中");
 	if (g_isEnhanced)
 	{
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SetNmIntAddress (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SetNmIntAddress (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("7d ? 45 89 c6 48 89 d7");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: SetNmIntAddress (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: SetNmIntAddress (Enhanced) アドレス: " + std::to_string(address));
 			SetNmIntAddress = reinterpret_cast<unsigned char(*)(__int64, __int64, int)>(address - 20);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: SetNmIntAddress (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SetNmIntAddress (Enhanced)");
 		}
 	}
 	else {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SetNmIntAddress (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SetNmIntAddress (Legacy)");
 		address = MemryScan::PatternScanner::FindPattern("\x48\x89\x5C\x24\x00\x57\x48\x83\xEC\x20\x48\x8B\xD9\x48\x63\x49\x0C\x41\x8B\xF8", "xxxx?xxxxxxxxxxxxxxx");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: SetNmIntAddress (Legacy) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: SetNmIntAddress (Legacy) アドレス: " + std::to_string(address));
 			SetNmIntAddress = reinterpret_cast<unsigned char(*)(__int64, __int64, int)>(address);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: SetNmIntAddress (Legacy)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SetNmIntAddress (Legacy)");
 		}
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for SetNmBoolAddress");
+	addlog(ige::LogType::LOG_DEBUG, "SetNmBoolAddress を検索中");
 	if (g_isEnhanced)
 	{
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SetNmBoolAddress (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SetNmBoolAddress (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("7d ? 45 89 c6 48 89 d3");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: SetNmBoolAddress (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: SetNmBoolAddress (Enhanced) アドレス: " + std::to_string(address));
 			SetNmBoolAddress = reinterpret_cast<unsigned char(*)(__int64, __int64, unsigned char)>(address - 20);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: SetNmBoolAddress (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SetNmBoolAddress (Enhanced)");
 		}
 	}
 	else
 	{
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SetNmBoolAddress (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SetNmBoolAddress (Legacy)");
 		address = MemryScan::PatternScanner::FindPattern("\x48\x89\x5C\x24\x00\x57\x48\x83\xEC\x20\x48\x8B\xD9\x48\x63\x49\x0C\x41\x8A\xF8", "xxxx?xxxxxxxxxxxxxxx");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: SetNmBoolAddress (Legacy) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: SetNmBoolAddress (Legacy) アドレス: " + std::to_string(address));
 			SetNmBoolAddress = reinterpret_cast<unsigned char(*)(__int64, __int64, unsigned char)>(address);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: SetNmBoolAddress (Legacy)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SetNmBoolAddress (Legacy)");
 		}
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for SetNmFloatAddress");
+	addlog(ige::LogType::LOG_DEBUG, "SetNmFloatAddress を検索中");
 	if (g_isEnhanced)
 	{
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SetNmFloatAddress (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SetNmFloatAddress (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("41 56 56 57 53 48 83 ec ? 0f 29 74 24 20 48 89 ce 48 63 79");
 	}
 	else {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SetNmFloatAddress (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SetNmFloatAddress (Legacy)");
 		address = MemryScan::PatternScanner::FindPattern("\x40\x53\x48\x83\xEC\x30\x48\x8B\xD9\x48\x63\x49\x0C", "xxxxxxxxxxxxx");
 	}
 	if (address)
 	{
-		addlog(ige::LogType::LOG_TRACE, "Pattern found: SetNmFloatAddress at " + std::to_string(address));
+		addlog(ige::LogType::LOG_TRACE, "パターンを検出: SetNmFloatAddress アドレス: " + std::to_string(address));
 		SetNmFloatAddress = reinterpret_cast<unsigned char(*)(__int64, __int64, float)>(address);
 	}
 	else
 	{
-		addlog(ige::LogType::LOG_ERROR, "Pattern not found: SetNmFloatAddress");
+		addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SetNmFloatAddress");
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for SetNmStringAddress");
+	addlog(ige::LogType::LOG_DEBUG, "SetNmStringAddress を検索中");
 	if (g_isEnhanced)
 	{
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SetNmStringAddress (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SetNmStringAddress (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("41 56 56 57 53 48 83 ec ? 48 89 ce 48 63 79");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: SetNmStringAddress (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: SetNmStringAddress (Enhanced) アドレス: " + std::to_string(address));
 			SetNmStringAddress = reinterpret_cast<unsigned char(*)(__int64, __int64, __int64)>(address);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: SetNmStringAddress (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SetNmStringAddress (Enhanced)");
 		}
 	}
 	else {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SetNmStringAddress (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SetNmStringAddress (Legacy)");
 		address = MemryScan::PatternScanner::FindPattern("\x57\x48\x83\xEC\x20\x48\x8B\xD9\x48\x63\x49\x0C\x49\x8B\xE8", "xxxxxxxxxxxxxxx");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: SetNmStringAddress (Legacy) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: SetNmStringAddress (Legacy) アドレス: " + std::to_string(address));
 			SetNmStringAddress = reinterpret_cast<unsigned char(*)(__int64, __int64, __int64)>(address - 15);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: SetNmStringAddress (Legacy)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SetNmStringAddress (Legacy)");
 		}
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for SetNmVec3Address");
+	addlog(ige::LogType::LOG_DEBUG, "SetNmVec3Address を検索中");
 	if (g_isEnhanced)
 	{
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SetNmVec3Address (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SetNmVec3Address (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("0f 29 7c 24 30 0f 29 74 24 20 48 89 ce 48 63 79");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: SetNmVec3Address (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: SetNmVec3Address (Enhanced) アドレス: " + std::to_string(address));
 			SetNmVec3Address = reinterpret_cast<unsigned char(*)(__int64, __int64, float, float, float)>(address - 15);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: SetNmVec3Address (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SetNmVec3Address (Enhanced)");
 		}
 	}
 	else
 	{
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SetNmVec3Address (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SetNmVec3Address (Legacy)");
 		address = MemryScan::PatternScanner::FindPattern("\x40\x53\x48\x83\xEC\x40\x48\x8B\xD9\x48\x63\x49\x0C", "xxxxxxxxxxxxx");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: SetNmVec3Address (Legacy) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: SetNmVec3Address (Legacy) アドレス: " + std::to_string(address));
 			SetNmVec3Address = reinterpret_cast<unsigned char(*)(__int64, __int64, float, float, float)>(address);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: SetNmVec3Address (Legacy)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SetNmVec3Address (Legacy)");
 		}
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for Checkpoint addresses");
+	addlog(ige::LogType::LOG_DEBUG, "チェックポイント関連のアドレスを検索中");
 	if (g_isEnhanced) {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: CheckpointPoolAddress (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: CheckpointPoolAddress (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("83 fe ? 75 ? b8 ? ? ? ? 48 8d 0d");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: CheckpointPoolAddress (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: CheckpointPoolAddress (Enhanced) アドレス: " + std::to_string(address));
 			checkpointPoolAddress = reinterpret_cast<UINT64*>(*reinterpret_cast<int*>(address + 13) + address + 17);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: CheckpointPoolAddress (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: CheckpointPoolAddress (Enhanced)");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: CheckpointBaseAddr (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: CheckpointBaseAddr (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("48 83 ec ? e8 ? ? ? ? 48 85 c0 74 ? e8 ? ? ? ? 48 8b 80");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: CheckpointBaseAddr (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: CheckpointBaseAddr (Enhanced) アドレス: " + std::to_string(address));
 			CheckpointBaseAddr = reinterpret_cast<UINT64(*)()>(address);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: CheckpointBaseAddr (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: CheckpointBaseAddr (Enhanced)");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: CheckpointHandleAddr (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: CheckpointHandleAddr (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("74 ? 66 83 78 ? ? 75 ? 48 63 78");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: CheckpointHandleAddr (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: CheckpointHandleAddr (Enhanced) アドレス: " + std::to_string(address));
 			CheckpointHandleAddr = reinterpret_cast<UINT64(*)(UINT64, int)>(*reinterpret_cast<int*>(address - 7) + address - 3);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: CheckpointHandleAddr (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: CheckpointHandleAddr (Enhanced)");
 		}
 	}
 	else {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: Checkpoint addresses (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: Checkpoint addresses (Legacy)");
 		address = FindPattern("\x8A\x4C\x24\x60\x8B\x50\x10\x44\x8A\xCE", "xxxxxxxxxx");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: Checkpoint addresses (Legacy) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: Checkpoint addresses (Legacy) アドレス: " + std::to_string(address));
 			CheckpointBaseAddr = reinterpret_cast<UINT64(*)()>(*reinterpret_cast<int*>(address - 19) + address - 15);
 			CheckpointHandleAddr = reinterpret_cast<UINT64(*)(UINT64, int)>(*reinterpret_cast<int*>(address - 9) + address - 5);
 			checkpointPoolAddress = reinterpret_cast<UINT64*>(*reinterpret_cast<int*>(address + 17) + address + 21);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: Checkpoint addresses (Legacy)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: Checkpoint addresses (Legacy)");
 		}
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for _getHashKey address");
+	addlog(ige::LogType::LOG_DEBUG, "_getHashKey のアドレスを検索中");
 	if (g_isEnhanced) {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: GetHashKey (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: GetHashKey (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("e8 ? ? ? ? 41 80 bd ? ? ? ? ? 45 0f b7 85");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: GetHashKey (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: GetHashKey (Enhanced) アドレス: " + std::to_string(address));
 			_getHashKey = reinterpret_cast<unsigned int(*)(const char*, unsigned int)>(*reinterpret_cast<int*>(address + 1) + address + 5);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: GetHashKey (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: GetHashKey (Enhanced)");
 		}
 	}
 	else {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: GetHashKey (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: GetHashKey (Legacy)");
 		address = FindPattern("\x48\x8B\x0B\x33\xD2\xE8\x00\x00\x00\x00\x89\x03", "xxxxxx????xx");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: GetHashKey (Legacy) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: GetHashKey (Legacy) アドレス: " + std::to_string(address));
 			_getHashKey = reinterpret_cast<unsigned int(*)(const char*, unsigned int)>(*reinterpret_cast<int*>(address + 6) + address + 10);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: GetHashKey (Legacy)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: GetHashKey (Legacy)");
 		}
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for world gravity addresses");
+	addlog(ige::LogType::LOG_DEBUG, "ワールド重力のアドレスを検索中");
 	if (g_isEnhanced) {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: WorldGravityAddresses (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: WorldGravityAddresses (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("89 c8 48 8d 0d ? ? ? ? f3 0f 10 04 81 f3 0f 11 05");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: WorldGravityAddresses (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: WorldGravityAddresses (Enhanced) アドレス: " + std::to_string(address));
 			_readWorldGravityAddress = reinterpret_cast<float*>(*reinterpret_cast<int*>(address + 18) + address + 22);
 			_writeWorldGravityAddress = reinterpret_cast<float*>(*reinterpret_cast<int*>(address + 5) + address + 9);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: WorldGravityAddresses (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: WorldGravityAddresses (Enhanced)");
 		}
 	}
 	else {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: WorldGravityAddresses (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: WorldGravityAddresses (Legacy)");
 		address = FindPattern("\x48\x63\xC1\x48\x8D\x0D\x00\x00\x00\x00\xF3\x0F\x10\x04\x81\xF3\x0F\x11\x05\x00\x00\x00\x00", "xxxxxx????xxxxxxxxx????");
 		if (address) {
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: WorldGravityAddresses (Legacy) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: WorldGravityAddresses (Legacy) アドレス: " + std::to_string(address));
 			_writeWorldGravityAddress = reinterpret_cast<float*>(*reinterpret_cast<int*>(address + 6) + address + 10);
 			_readWorldGravityAddress = reinterpret_cast<float*>(*reinterpret_cast<int*>(address + 19) + address + 23);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: WorldGravityAddresses (Legacy)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: WorldGravityAddresses (Legacy)");
 		}
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for _cursorSpriteAddr address");
+	addlog(ige::LogType::LOG_DEBUG, "_cursorSpriteAddr のアドレスを検索中");
 	if (g_isEnhanced) {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: CursorSpriteAddr (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: CursorSpriteAddr (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("89 0d ? ? ? ? 48 8d 0d ? ? ? ? e8 ? ? ? ? 84 c0");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: CursorSpriteAddr (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: CursorSpriteAddr (Enhanced) アドレス: " + std::to_string(address));
 			_cursorSpriteAddr = reinterpret_cast<int*>(*reinterpret_cast<int*>(address + 2) + address + 6);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: CursorSpriteAddr (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: CursorSpriteAddr (Enhanced)");
 		}
 	}
 	else {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: CursorSpriteAddr (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: CursorSpriteAddr (Legacy)");
 		address = FindPattern("\x74\x11\x8B\xD1\x48\x8D\x0D\x00\x00\x00\x00\x45\x33\xC0", "xxxxxxx????xxx");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: CursorSpriteAddr (Legacy) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: CursorSpriteAddr (Legacy) アドレス: " + std::to_string(address));
 			_cursorSpriteAddr = reinterpret_cast<int*>(*reinterpret_cast<int*>(address - 4) + address);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: CursorSpriteAddr (Legacy)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: CursorSpriteAddr (Legacy)");
 		}
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for _gamePlayCameraAddr address");
+	addlog(ige::LogType::LOG_DEBUG, "_gamePlayCameraAddr のアドレスを検索中");
 	if (g_isEnhanced) {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: GamePlayCameraAddr (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: GamePlayCameraAddr (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("88 05 ? ? ? ? e8 ? ? ? ? 88 05 ? ? ? ? e8");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: GamePlayCameraAddr (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: GamePlayCameraAddr (Enhanced) アドレス: " + std::to_string(address));
 			address = (*reinterpret_cast<int*>(address + 18) + address + 22);
 			_gamePlayCameraAddr = reinterpret_cast<UINT64*>(*reinterpret_cast<int*>(address + 3) + address + 7);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: GamePlayCameraAddr (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: GamePlayCameraAddr (Enhanced)");
 		}
 	}
 	else {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: GamePlayCameraAddr (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: GamePlayCameraAddr (Legacy)");
 		address = FindPattern("\x48\x8B\xC7\xF3\x0F\x10\x0D", "xxxxxxx");
 		if (address) address -= 0x1D;
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: GamePlayCameraAddr (Legacy) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: GamePlayCameraAddr (Legacy) アドレス: " + std::to_string(address));
 			address = address + *reinterpret_cast<int*>(address) + 4;
 			_gamePlayCameraAddr = reinterpret_cast<UINT64*>(*reinterpret_cast<int*>(address + 3) + address + 7);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: GamePlayCameraAddr (Legacy)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: GamePlayCameraAddr (Legacy)");
 		}
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for model requests block to bypass");
-	// Bypass model requests block
+	addlog(ige::LogType::LOG_DEBUG, "回避対象のモデル要求ブロックを検索中");
+	// モデル要求のブロックを回避
 	// (FiveM ではゲームコードを書き換えない)
 	if (FiveM::IsFiveM()) {
-		addlog(ige::LogType::LOG_DEBUG, "FiveM: skipping model request bypass");
+		addlog(ige::LogType::LOG_DEBUG, "FiveM: モデル要求の回避処理をスキップします");
 	}
 	else if (g_isEnhanced) {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: ModelRequestsBlock (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: ModelRequestsBlock (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("44 0f b6 b4 24 ? ? ? ? 41 20 f6");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: ModelRequestsBlock (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: ModelRequestsBlock (Enhanced) アドレス: " + std::to_string(address));
 			memset(reinterpret_cast<void*>(address - 20), 0x90, 20);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: ModelRequestsBlock (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: ModelRequestsBlock (Enhanced)");
 		}
 	}
 	else {
-		// new pattern that lands outside of the patched bytes, to ensure compatibility with other mods that patch them.
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: ModelRequestsBlock (Legacy)");
+		// パッチされるバイトの外側に一致する新パターン。該当バイトを書き換える他のMODとの互換性を保つため。
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: ModelRequestsBlock (Legacy)");
 		address = MemryScan::PatternScanner::FindPattern("45 84 e4 74 ? e8 ? ? ? ? 48 85 c0");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: ModelRequestsBlock (Legacy) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: ModelRequestsBlock (Legacy) アドレス: " + std::to_string(address));
 			memset(reinterpret_cast<void*>(address - 24), 0x90, 24);
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: ModelRequestsBlock (Legacy)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: ModelRequestsBlock (Legacy)");
 		}
 	}
 
 	//GetModelInfo
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for GetModelInfo address");
+	addlog(ige::LogType::LOG_DEBUG, "GetModelInfo のアドレスを検索中");
 	if (g_isEnhanced) {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: GetModelInfo (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: GetModelInfo (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("45 85 d2 74 ? 49 89 d0 4c 8b 1d");
 
 		if (address) {
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: GetModelInfo (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: GetModelInfo (Enhanced) アドレス: " + std::to_string(address));
 			address = address - 8;
 		}
 		else {
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: GetModelInfo (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: GetModelInfo (Enhanced)");
 		}
 	}
 	else {
 		if (getGameVersion() <= 57) {
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: GetModelInfo (Legacy, <=v57)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: GetModelInfo (Legacy, <=v57)");
 			address = FindPattern(
 				"\x0F\xB7\x05\x00\x00\x00\x00"
 				"\x45\x33\xC9\x4C\x8B\xDA\x66\x85\xC0"
@@ -1936,22 +1936,22 @@ void GTAmemory::Init()
 
 			if (address)
 			{
-				addlog(ige::LogType::LOG_TRACE, "Pattern found: GetModelInfo (Legacy, <=v57) at " + std::to_string(address));
+				addlog(ige::LogType::LOG_TRACE, "パターンを検出: GetModelInfo (Legacy, <=v57) アドレス: " + std::to_string(address));
 			}
 			else {
-				addlog(ige::LogType::LOG_ERROR, "Pattern not found: GetModelInfo (Legacy, <=v57)");
+				addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: GetModelInfo (Legacy, <=v57)");
 			}
 		}
 		else {
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: GetModelInfo (Legacy, v58+)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: GetModelInfo (Legacy, v58+)");
 			address = FindPattern("\xEB\x09\x41\x3B\x0A\x74\x54", "xxxxxxx");
 
 			if (address) {
-				addlog(ige::LogType::LOG_TRACE, "Pattern found: GetModelInfo (Legacy, v58+) at " + std::to_string(address));
+				addlog(ige::LogType::LOG_TRACE, "パターンを検出: GetModelInfo (Legacy, v58+) アドレス: " + std::to_string(address));
 				address = address - 0x2C;
 			}
 			else {
-				addlog(ige::LogType::LOG_ERROR, "Pattern not found: GetModelInfo (Legacy, v58+)");
+				addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: GetModelInfo (Legacy, v58+)");
 			}
 		}
 	}
@@ -1959,165 +1959,165 @@ void GTAmemory::Init()
 		GetModelInfo = (GetModelInfo_t)(address);
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for ped variation collection addresses");
-	// ==== Ped Variation Collections initialization ====
-	// works only with legacy for now
+	addlog(ige::LogType::LOG_DEBUG, "Pedバリエーションコレクションのアドレスを検索中");
+	// ==== Pedバリエーションコレクションの初期化 ====
+	// 現時点ではLegacy版のみ対応
 	if (!g_isEnhanced) {
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: g_collectionInfoHashOffset");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: g_collectionInfoHashOffset");
 		address = (uintptr_t)MemryScan::PatternScanner::FindPattern("8B 51 ? 85 D2 75 ? 33 C0");
 		if (address) {
 			g_collectionInfoHashOffset = *(uint8_t*)(address + 2);
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: g_collectionInfoHashOffset at offset: " + std::to_string(g_collectionInfoHashOffset));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: g_collectionInfoHashOffset オフセット: " + std::to_string(g_collectionInfoHashOffset));
 		}
 		else {
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: g_collectionInfoHashOffset");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: g_collectionInfoHashOffset");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: g_dynamicEntityArchetypeOffset");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: g_dynamicEntityArchetypeOffset");
 		address = (uintptr_t)MemryScan::PatternScanner::FindPattern("4C 8B 61 ? 48 8B F9 4D 63 E9");
 		if (address) {
 			g_dynamicEntityArchetypeOffset = *(uint8_t*)(address + 3);
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: g_dynamicEntityArchetypeOffset at offset: " + std::to_string(g_dynamicEntityArchetypeOffset));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: g_dynamicEntityArchetypeOffset オフセット: " + std::to_string(g_dynamicEntityArchetypeOffset));
 		}
 		else {
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: g_dynamicEntityArchetypeOffset");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: g_dynamicEntityArchetypeOffset");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: g_pedModelInfoVarInfoCollectionOffset");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: g_pedModelInfoVarInfoCollectionOffset");
 		address = (uintptr_t)MemryScan::PatternScanner::FindPattern("49 8B 8C 24 ? ? ? ? 49 8B E8");
 		if (address) {
 			g_pedModelInfoVarInfoCollectionOffset = *(int*)(address + 4);
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: g_pedModelInfoVarInfoCollectionOffset at offset: " + std::to_string(g_pedModelInfoVarInfoCollectionOffset));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: g_pedModelInfoVarInfoCollectionOffset オフセット: " + std::to_string(g_pedModelInfoVarInfoCollectionOffset));
 		}
 		else {
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: g_pedModelInfoVarInfoCollectionOffset");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: g_pedModelInfoVarInfoCollectionOffset");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: g_variationInfoPropInfoOffset");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: g_variationInfoPropInfoOffset");
 		address = (uintptr_t)MemryScan::PatternScanner::FindPattern("48 83 C1 ? E8 ? ? ? ? 48 8D 7F");
 		if (address) {
 			g_variationInfoPropInfoOffset = *(uint8_t*)(address + 3);
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: g_variationInfoPropInfoOffset at offset: " + std::to_string(g_variationInfoPropInfoOffset));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: g_variationInfoPropInfoOffset オフセット: " + std::to_string(g_variationInfoPropInfoOffset));
 		}
 		else {
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: g_variationInfoPropInfoOffset");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: g_variationInfoPropInfoOffset");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: g_GetGlobalDrawableIndex");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: g_GetGlobalDrawableIndex");
 		address = (uintptr_t)MemryScan::PatternScanner::FindPattern("48 89 5C 24 ? 48 89 6C 24 ? 48 89 74 24 ? 57 41 56 41 57 48 83 EC ? 0F B7 41 ? 33 F6 45 8B F1");
 		if (address) {
 			g_GetGlobalDrawableIndex = reinterpret_cast<int(*)(CPedVariationInfoCollection*, int, uint32_t, uint32_t)>(address);
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: g_GetGlobalDrawableIndex at: " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: g_GetGlobalDrawableIndex アドレス: " + std::to_string(address));
 		}
 		else {
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: g_GetGlobalDrawableIndex");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: g_GetGlobalDrawableIndex");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: g_GetGlobalPropIndex");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: g_GetGlobalPropIndex");
 		address = (uintptr_t)MemryScan::PatternScanner::FindPattern("48 89 5C 24 ? 48 89 6C 24 ? 48 89 74 24 ? 57 41 56 41 57 48 83 EC ? 33 FF 45 8B F1");
 		if (address) {
 			g_GetGlobalPropIndex = reinterpret_cast<int(*)(CPedVariationInfoCollection*, int, uint32_t, uint32_t)>(address);
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: g_GetGlobalPropIndex at: " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: g_GetGlobalPropIndex アドレス: " + std::to_string(address));
 		}
 		else {
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: g_GetGlobalPropIndex");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: g_GetGlobalPropIndex");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: g_GetDlcDrawableIdx");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: g_GetDlcDrawableIdx");
 		address = (uintptr_t)MemryScan::PatternScanner::FindPattern("E8 ? ? ? ? 44 8B C3 48 8B 5D");
 		if (address) {
 			address = *reinterpret_cast<int*>(address + 1) + address + 5;
 			g_GetDlcDrawableIdx = reinterpret_cast<int(*)(CPedVariationInfoCollection*, uint32_t, uint32_t)>(address);
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: g_GetDlcDrawableIdx at: " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: g_GetDlcDrawableIdx アドレス: " + std::to_string(address));
 		}
 		else {
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: g_GetDlcDrawableIdx");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: g_GetDlcDrawableIdx");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: g_GetDlcPropIdx");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: g_GetDlcPropIdx");
 		address = (uintptr_t)MemryScan::PatternScanner::FindPattern("E8 ? ? ? ? 45 33 F6 44 8B E8 44 38 75");
 		if (address) {
 			address = *reinterpret_cast<int*>(address + 1) + address + 5;
 			g_GetDlcPropIdx = reinterpret_cast<int(*)(CPedVariationInfoCollection*, uint32_t, uint32_t)>(address);
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: g_GetDlcPropIdx at: " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: g_GetDlcPropIdx アドレス: " + std::to_string(address));
 		}
 		else {
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: g_GetDlcPropIdx");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: g_GetDlcPropIdx");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: g_GetMaxNumDrawables");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: g_GetMaxNumDrawables");
 		address = (uintptr_t)MemryScan::PatternScanner::FindPattern("48 89 5C 24 ? 57 48 83 EC ? 8B DA 48 8B F9 E8 ? ? ? ? 48 85 C0 74 ? 8B D3");
 		if (address) {
 			g_GetMaxNumDrawables = reinterpret_cast<uint8_t(*)(CPedVariationInfo*, uint32_t)>(address);
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: g_GetMaxNumDrawables at: " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: g_GetMaxNumDrawables アドレス: " + std::to_string(address));
 		}
 		else {
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: g_GetMaxNumDrawables");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: g_GetMaxNumDrawables");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: g_GetMaxNumProps");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: g_GetMaxNumProps");
 		address = (uintptr_t)MemryScan::PatternScanner::FindPattern("48 89 5C 24 ? 0F B7 41 ? 45 33 C0 45 8B C8 45 8B D0 8B D8");
 		if (address) {
 			g_GetMaxNumProps = reinterpret_cast<uint8_t(*)(CPedPropInfo*, uint32_t)>(address);
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: g_GetMaxNumProps at: " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: g_GetMaxNumProps アドレス: " + std::to_string(address));
 		}
 		else {
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: g_GetMaxNumProps");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: g_GetMaxNumProps");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: g_GetVariationInfoFromDrawableIdx");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: g_GetVariationInfoFromDrawableIdx");
 		address = (uintptr_t)MemryScan::PatternScanner::FindPattern("48 8B C4 48 89 58 08 48 89 68 10 48 89 70 18 48 89 78 20 41 56 48 83 EC 20 33 DB 41 8B F0 8B EA 48 8B F9 66 3B 59 08 73 32 48 8B 0F");
 		if (!address) {
-			addlog(ige::LogType::LOG_WARNING, "g_GetVariationInfoFromDrawableIdx new pattern not found, trying legacy pattern...");
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: g_GetVariationInfoFromDrawableIdx (fallback)");
+			addlog(ige::LogType::LOG_WARNING, "g_GetVariationInfoFromDrawableIdxの新しいパターンが見つかりません。旧パターンを試します...");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: g_GetVariationInfoFromDrawableIdx (fallback)");
 			address = (uintptr_t)MemryScan::PatternScanner::FindPattern("48 8B C4 48 89 58 ? 48 89 68 ? 48 89 70 ? 48 89 78 ? 41 56 48 83 EC ? 33 DB 41 8B F0 8B EA 48 8B F9 66 3B 59 ? 73 ? 48 8B 0F");
 		}
 		if (address) {
 			g_GetVariationInfoFromDrawableIdx = reinterpret_cast<CPedVariationInfo * (*)(CPedVariationInfoCollection*, uint32_t, uint32_t)>(address);
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: g_GetVariationInfoFromDrawableIdx at: " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: g_GetVariationInfoFromDrawableIdx アドレス: " + std::to_string(address));
 		}
 		else {
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: g_GetVariationInfoFromDrawableIdx");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: g_GetVariationInfoFromDrawableIdx");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: g_GetVariationInfoFromPropIdx");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: g_GetVariationInfoFromPropIdx");
 		address = (uintptr_t)MemryScan::PatternScanner::FindPattern("48 89 5C 24 ? 48 89 6C 24 ? 48 89 74 24 ? 57 41 54 41 55 41 56 41 57 48 83 EC ? 0F B7 41 ? 33 DB");
 		if (address) {
 			g_GetVariationInfoFromPropIdx = reinterpret_cast<CPedVariationInfo * (*)(CPedVariationInfoCollection*, uint32_t, uint32_t)>(address);
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: g_GetVariationInfoFromPropIdx at: " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: g_GetVariationInfoFromPropIdx アドレス: " + std::to_string(address));
 		}
 		else {
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: g_GetVariationInfoFromPropIdx");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: g_GetVariationInfoFromPropIdx");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: g_GetCollectionName");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: g_GetCollectionName");
 		address = (uintptr_t)MemryScan::PatternScanner::FindPattern("8B 51 ? 85 D2 75 ? 33 C0");
 		if (address) {
 			g_GetCollectionName = reinterpret_cast<const char* (*)(CPedVariationInfo*)>(address);
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: g_GetCollectionName at: " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: g_GetCollectionName アドレス: " + std::to_string(address));
 		}
 		else {
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: g_GetCollectionName");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: g_GetCollectionName");
 		}
 	}
-	// ==== End of Ped Variation Collections initialization ====
+	// ==== Pedバリエーションコレクションの初期化ここまで ====
 
 	g_spSnow = SpSnow();
-	addlog(ige::LogType::LOG_INIT, "GTAMemory Init Done");
+	addlog(ige::LogType::LOG_INIT, "GTAMemoryの初期化が完了しました");
 }
 
 void GTAmemory::InitEnhancedPools() {
 	if (g_isEnhanced) {
 
-		// In Enhanced, the pools are encrypted/obfuscated. Instead of having their pointer stored somewhere, it is constructed at init from different values,
-		// using bit operations. The problem is that menyoo is loaded a bit too early for the initialization to have happened, and so we can't retrieve those values
-		// during GTAmemory init. For that reason, we leave that to the very end, and we keep waiting until the game has started (GameState == 0 (PLAYING)).
-		// This was not a problem with SHVDNE, since NativeMemroy init is only done after the game has started.
-		addlog(ige::LogType::LOG_DEBUG, "Scanning for Enhanced obfuscated entity/ped/object/pickup/camera pool addresses");
+		// Enhanced版ではプールが暗号化/難読化されている。ポインターはどこかに保存されておらず、初期化時に複数の値から
+		// ビット演算で組み立てられる。問題はMenyooの読み込みが少し早すぎて初期化がまだ済んでおらず、GTAmemoryの初期化中には
+		// その値を取得できないこと。そのため、この処理は最後に回し、ゲームが開始するまで(GameState == 0 (PLAYING))待ち続ける。
+		// SHVDNEではNativeMemoryの初期化がゲーム開始後に行われるため、この問題はなかった。
+		addlog(ige::LogType::LOG_DEBUG, "Enhanced版の難読化されたエンティティ/Ped/オブジェクト/ピックアップ/カメラプールのアドレスを検索中");
 
 		UINT64 address;
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: EntityPoolAddress (Enhanced, obfuscated)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: EntityPoolAddress (Enhanced, obfuscated)");
 		if (GTAmemory::GetGameVersion() >= eGameVersion::VER_1_0_1013_33) {
 			address = MemryScan::PatternScanner::FindPattern("c9 41 89 c8 49 c1 e8");
 		}
@@ -2126,7 +2126,7 @@ void GTAmemory::InitEnhancedPools() {
 		}
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: EntityPoolAddress (Enhanced, obfuscated) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: EntityPoolAddress (Enhanced, obfuscated) アドレス: " + std::to_string(address));
 			bool isInitialized = (*(byte*)(*(int*)(address + 11) + address + 15) & 1) != 0;
 			UINT64 firstValue = *(UINT64*)(*(int*)(address + 29) + address + 33);
 			UINT64 secondValue = *(UINT64*)(*(int*)(address + 18) + address + 22);
@@ -2151,20 +2151,20 @@ void GTAmemory::InitEnhancedPools() {
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_DEBUG, "EntityPoolAddress not yet initialized by the game");
+				addlog(ige::LogType::LOG_DEBUG, "EntityPoolAddress はまだゲーム側で初期化されていません");
 			}
 
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: EntityPoolAddress (Enhanced, obfuscated)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: EntityPoolAddress (Enhanced, obfuscated)");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: PickupObjectPoolAddress (Enhanced, obfuscated)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: PickupObjectPoolAddress (Enhanced, obfuscated)");
 		address = MemryScan::PatternScanner::FindPattern("48 83 ec ? 89 ce 0f b6 05");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: PickupObjectPoolAddress (Enhanced, obfuscated) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: PickupObjectPoolAddress (Enhanced, obfuscated) アドレス: " + std::to_string(address));
 			bool isInitialized = (*(byte*)(*(int*)(address + 9) + address + 13) & 1) != 0;
 			uint64_t firstValue = *(uint64_t*)(*(int*)(address + 27) + address + 31);
 			uint64_t secondValue = *(uint64_t*)(*(int*)(address + 16) + address + 20);
@@ -2189,15 +2189,15 @@ void GTAmemory::InitEnhancedPools() {
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_DEBUG, "PickupObjectPoolAddress not yet initialized by the game");
+				addlog(ige::LogType::LOG_DEBUG, "PickupObjectPoolAddress はまだゲーム側で初期化されていません");
 			}
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: PickupObjectPoolAddress (Enhanced, obfuscated)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: PickupObjectPoolAddress (Enhanced, obfuscated)");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: PedPoolAddress (Enhanced, obfuscated)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: PedPoolAddress (Enhanced, obfuscated)");
 		if (GTAmemory::GetGameVersion() >= eGameVersion::VER_1_0_1013_33) {
 			address = MemryScan::PatternScanner::FindPattern("8b 05 ? ? ? ? 85 c0 0f 8e ? ? ? ? c1 e8 ? 0f b6 0d");
 		}
@@ -2205,7 +2205,7 @@ void GTAmemory::InitEnhancedPools() {
 			address = MemryScan::PatternScanner::FindPattern("48 83 ec ? 83 3d ? ? ? ? ? 0f 84 ? ? ? ? 0f b6 05");
 		}
 		if (address) {
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: PedPoolAddress (Enhanced, obfuscated) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: PedPoolAddress (Enhanced, obfuscated) アドレス: " + std::to_string(address));
 			bool isInitialized = (*(byte*)(*(int*)(address + 20) + address + 24) & 1) != 0;
 			UINT64 firstValue = *(UINT64*)(*(int*)(address + 38) + address + 42);
 			UINT64 secondValue = *(UINT64*)(*(int*)(address + 27) + address + 31);
@@ -2230,19 +2230,19 @@ void GTAmemory::InitEnhancedPools() {
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_DEBUG, "PedPoolAddress not yet initialized by the game");
+				addlog(ige::LogType::LOG_DEBUG, "PedPoolAddress はまだゲーム側で初期化されていません");
 			}
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: PedPoolAddress (Enhanced, obfuscated)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: PedPoolAddress (Enhanced, obfuscated)");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: ObjectPoolAddress (Enhanced, obfuscated)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: ObjectPoolAddress (Enhanced, obfuscated)");
 		address = MemryScan::PatternScanner::FindPattern("53 48 81 ec ? ? ? ? 0f 29 b4 ? ? ? ? ? 48 89 ce 0f b6 05");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: ObjectPoolAddress (Enhanced, obfuscated) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: ObjectPoolAddress (Enhanced, obfuscated) アドレス: " + std::to_string(address));
 			bool isInitialized = (*(byte*)(*(int*)(address + 22) + address + 26) & 1) != 0;
 			UINT64 firstValue = *(UINT64*)(*(int*)(address + 40) + address + 44);
 			UINT64 secondValue = *(UINT64*)(*(int*)(address + 29) + address + 33);
@@ -2267,19 +2267,19 @@ void GTAmemory::InitEnhancedPools() {
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_DEBUG, "ObjectPoolAddress not yet initialized by the game");
+				addlog(ige::LogType::LOG_DEBUG, "ObjectPoolAddress はまだゲーム側で初期化されていません");
 			}
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: ObjectPoolAddress (Enhanced, obfuscated)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: ObjectPoolAddress (Enhanced, obfuscated)");
 		}
 
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: CameraPoolAddress (Enhanced, obfuscated)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: CameraPoolAddress (Enhanced, obfuscated)");
 		address = MemryScan::PatternScanner::FindPattern("48 89 c1 45 31 c0 e8 ? ? ? ? 90 48 83 c4 20 5b 5f 5e");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: CameraPoolAddress (Enhanced, obfuscated) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: CameraPoolAddress (Enhanced, obfuscated) アドレス: " + std::to_string(address));
 			address -= 81;
 			bool isInitialized = (*reinterpret_cast<byte*>(*reinterpret_cast<int*>(address + 3) + address + 7) & 1) != 0;
 			UINT64 firstValue = *reinterpret_cast<UINT64*>(*reinterpret_cast<int*>(address + 21) + address + 25);
@@ -2316,12 +2316,12 @@ void GTAmemory::InitEnhancedPools() {
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_DEBUG, "CameraPoolAddress not yet initialized by the game");
+				addlog(ige::LogType::LOG_DEBUG, "CameraPoolAddress はまだゲーム側で初期化されていません");
 			}
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: CameraPoolAddress (Enhanced, obfuscated)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: CameraPoolAddress (Enhanced, obfuscated)");
 		}
 
 		g_spSnow = SpSnow();
@@ -2330,7 +2330,7 @@ void GTAmemory::InitEnhancedPools() {
 
 bool GTAmemory::AreEnhancedPoolsReady()
 {
-	addlog(ige::LogType::LOG_TRACE, "Checking if enhanced pools are ready...");
+	addlog(ige::LogType::LOG_TRACE, "Enhanced版のプールの準備状況を確認中...");
 	if (!g_isEnhanced)
 		return true;
 	return _entityPoolAddress != nullptr && _vehiclePoolAddress != nullptr && _pedPoolAddress != nullptr && _objectPoolAddress != nullptr && _cameraPoolAddress != nullptr &&
@@ -2339,7 +2339,7 @@ bool GTAmemory::AreEnhancedPoolsReady()
 
 bool GTAmemory::TryInitEnhancedPools()
 {
-	addlog(ige::LogType::LOG_DEBUG, "Trying to initialize enhanced pools...");
+	addlog(ige::LogType::LOG_DEBUG, "Enhanced版のプールの初期化を試行中...");
 	InitEnhancedPools();
 	return AreEnhancedPoolsReady();
 }
@@ -2366,33 +2366,33 @@ struct HashNode
 };
 void GTAmemory::GenerateVehicleModelList()
 {
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for vehicle model list hashes. isEnhanced = " + std::to_string(g_isEnhanced));
+	addlog(ige::LogType::LOG_DEBUG, "乗り物モデル一覧のハッシュを検索中。isEnhanced = " + std::to_string(g_isEnhanced));
 
 	int classOffset;
 	uintptr_t address;
 	HashNode** HashMap;
 	//Zorg
 	if (g_isEnhanced) {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: VehicleClassOffset (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: VehicleClassOffset (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("0f b6 88 ? ? ? ? 83 e1 ? e9");
 		if (address)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: VehicleClassOffset (Enhanced) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: VehicleClassOffset (Enhanced) アドレス: " + std::to_string(address));
 			classOffset = *(uint*)(address + 3);
 
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: ModelHashTable (Enhanced)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: ModelHashTable (Enhanced)");
 			address = MemryScan::PatternScanner::FindPattern("74 ? 49 89 d0 4c 8b 1d");
 			if (address)
 			{
-				addlog(ige::LogType::LOG_TRACE, "Pattern found: ModelHashTable (Enhanced) at " + std::to_string(address));
+				addlog(ige::LogType::LOG_TRACE, "パターンを検出: ModelHashTable (Enhanced) アドレス: " + std::to_string(address));
 				modelHashTable = *reinterpret_cast<PUINT64>(*(int*)(address + 8) + address + 12);
 				modelHashEntries = *reinterpret_cast<UINT16*>(address + *(int*)(address - 7) - 3);
-				// Pattern scan to avoid having offsets accross labels.
-				addlog(ige::LogType::LOG_TRACE, "Scanning pattern: ModelNumDerivation (Enhanced)");
-				address = MemryScan::PatternScanner::FindPattern("\x3B\x05\x00\x00\x00\x00\x7D\x00\x48\x8B\x0D", "xx????x?xxx", address, 200); // TODO: use the findpattern with legacy patterns, because it supports a start address.
+				// ラベルをまたぐオフセットを避けるためのパターンスキャン。
+				addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: ModelNumDerivation (Enhanced)");
+				address = MemryScan::PatternScanner::FindPattern("\x3B\x05\x00\x00\x00\x00\x7D\x00\x48\x8B\x0D", "xx????x?xxx", address, 200); // TODO: 開始アドレスを指定できるので、Legacyパターンではfindpatternを使う。
 				if (address)
 				{
-					addlog(ige::LogType::LOG_TRACE, "Pattern found: ModelNumDerivation (Enhanced) at " + std::to_string(address));
+					addlog(ige::LogType::LOG_TRACE, "パターンを検出: ModelNumDerivation (Enhanced) アドレス: " + std::to_string(address));
 					modelNum1 = *reinterpret_cast<int*>(*(int*)(address + 2) + address + 6);
 					modelNum2 = *reinterpret_cast<PUINT64>(*(int*)(address + 11) + address + 15);
 					modelNum3 = *reinterpret_cast<PUINT64>(*(int*)(address + 48) + address + 52);
@@ -2400,24 +2400,24 @@ void GTAmemory::GenerateVehicleModelList()
 				}
 				else
 				{
-					addlog(ige::LogType::LOG_ERROR, "Pattern not found: ModelNumDerivation (Enhanced)");
+					addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: ModelNumDerivation (Enhanced)");
 				}
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_ERROR, "Pattern not found: ModelHashTable (Enhanced)");
+				addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: ModelHashTable (Enhanced)");
 			}
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: VehicleClassOffset (Enhanced)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: VehicleClassOffset (Enhanced)");
 		}
 	}
 	else {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: VehicleModelList (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: VehicleModelList (Legacy)");
 		address = FindPattern("\x66\x81\xF9\x00\x00\x74\x10\x4D\x85\xC0", "xxx??xxxxx");
 		if (address) {
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: VehicleModelList (Legacy) at " + std::to_string(address));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: VehicleModelList (Legacy) アドレス: " + std::to_string(address));
 			address = address - 0x21;
 			//UINT64 baseFuncAddr = *reinterpret_cast<int*>(address - 0x21) + address - 0x1D;
 			UINT64 baseFuncAddr = address + *reinterpret_cast<int*>(address) + 0x4;
@@ -2433,19 +2433,19 @@ void GTAmemory::GenerateVehicleModelList()
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: VehicleModelList (Legacy)");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: VehicleModelList (Legacy)");
 		}
 	}
 
 	if (!address)
 	{
-		addlog(ige::LogType::LOG_ERROR, "Aborting vehicle model list generation, required pattern(s) missing");
+		addlog(ige::LogType::LOG_ERROR, "必要なパターンがないため、乗り物モデル一覧の生成を中止します");
 		return;
 	}
 
 	HashMap = reinterpret_cast<HashNode**>(modelHashTable);
-	//I know 0x20 items are defined but there are only 0x16 vehicle classes.
-	//But keeping it at 0x20 is just being safe as the & 0x1F in theory supports up to 0x20
+	// 0x20個分定義しているが、乗り物クラスは0x16個しかない。
+	// ただし & 0x1F は理論上0x20まで扱えるので、安全のため0x20のままにする
 	auto& vehicleHashes = GTAmemory::vehicleModels;
 	for (auto& vec : vehicleHashes)
 		vec.clear();
@@ -2462,7 +2462,7 @@ void GTAmemory::GenerateVehicleModelList()
 					UINT64 addr2 = *reinterpret_cast<PUINT64>(addr1);
 					if (addr2)
 					{
-						if ((*reinterpret_cast<PBYTE>(addr2 + 157) & 0x1F) == 5) // Vehicle
+						if ((*reinterpret_cast<PBYTE>(addr2 + 157) & 0x1F) == 5) // 乗り物
 						{
 							vehicleHashes[*reinterpret_cast<PBYTE>(addr2 + classOffset) & 0x1F].push_back((unsigned int)cur->hash);
 						}
@@ -2471,7 +2471,7 @@ void GTAmemory::GenerateVehicleModelList()
 			}
 		}
 	}
-	addlog(ige::LogType::LOG_DEBUG, "Vehicle model list generated");
+	addlog(ige::LogType::LOG_DEBUG, "乗り物モデル一覧を生成しました");
 }
 
 bool GTAmemory::IsModelAPed(unsigned int modelHash)
@@ -2522,25 +2522,25 @@ std::vector<GTAmemory::GXT2Entry> GTAmemory::_vecGXT2Entries;
 void GTAmemory::LoadGlobalGXTEntries()
 {
 	UINT64 address;
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for global GXT text block address");
+	addlog(ige::LogType::LOG_DEBUG, "グローバルGXTテキストブロックのアドレスを検索中");
 	if (g_isEnhanced) {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: GlobalTextBlockAddr (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: GlobalTextBlockAddr (Enhanced)");
 		address = MemryScan::PatternScanner::FindPattern("48 8d 0d ? ? ? ? 4c 89 f2 e8 ? ? ? ? 8b 17");
 	}
 	else {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: GlobalTextBlockAddr (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: GlobalTextBlockAddr (Legacy)");
 		address = FindPattern("\x84\xC0\x74\x34\x48\x8D\x0D\x00\x00\x00\x00\x48\x8B\xD3", "xxxxxxx????xxx");
 	}
 	if (address)
 	{
-		addlog(ige::LogType::LOG_TRACE, "Pattern found: GlobalTextBlockAddr at " + std::to_string(address));
+		addlog(ige::LogType::LOG_TRACE, "パターンを検出: GlobalTextBlockAddr アドレス: " + std::to_string(address));
 		if (g_isEnhanced) {
 			address = *reinterpret_cast<int*>(address + 3) + address + 7;
 		}
 		else {
 			address = *reinterpret_cast<int*>(address + 7) + address + 11;
 		}
-		DWORD offset = 0xA0; // for text block "GLOBAL" // seems to be the same in Enhanced
+		DWORD offset = 0xA0; // テキストブロック "GLOBAL" 用 // Enhanced版でも同じ模様
 		_globalTextBlockAddr = *(UINT64*)(address + offset);
 
 		UINT32 numEntries = *(UINT32*)(_globalTextBlockAddr + 4);
@@ -2556,7 +2556,7 @@ void GTAmemory::LoadGlobalGXTEntries()
 	}
 	else
 	{
-		addlog(ige::LogType::LOG_ERROR, "Pattern not found: GlobalTextBlockAddr");
+		addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: GlobalTextBlockAddr");
 	}
 }
 void GTAmemory::EditGXTLabel(DWORD labelHash, LPCSTR string)
@@ -2642,7 +2642,7 @@ int GTAmemory::GetEntityBoneCount(int handle)
 }
 UINT64 GTAmemory::GetEntityBoneMatrixAddress(int handle, int boneIndex)
 {
-	if ((boneIndex & 0x80000000) != 0) // boneIndex cant be negative
+	if ((boneIndex & 0x80000000) != 0) // boneIndexは負の値にできない
 		return 0;
 
 	UINT64 MemAddress = _entityAddressFunc(handle);
@@ -2765,7 +2765,7 @@ void GTAmemory::GetPedHandles(std::vector<Entity>& result, const Vector3& positi
 	pool.Run(result);
 }
 
-// pool stuff not entirely needed anymore so previews don't go over although added a 400 object cap rn anyway
+// プレビューが上限を超えないためのプール処理はもう必須ではないが、念のためオブジェクト数の上限400を設けている
 int GTAmemory::GetFreePoolSlots(int entityType)
 {
 	auto countGeneric = [](auto* pool) -> int
@@ -2936,7 +2936,7 @@ uintptr_t GTAmemory::FindPattern(const char* pattern, const char* mask, const ch
 
 uintptr_t GTAmemory::FindPattern(const char* pattern, const char* mask)
 {
-	addlog(ige::LogType::LOG_TRACE, "Searching for above pattern");
+	addlog(ige::LogType::LOG_TRACE, "上記のパターンを検索中");
 	MODULEINFO modInfo = g_MainModuleInfo;
 
 	const char* start_offset = reinterpret_cast<const char*>(modInfo.lpBaseOfDll);
@@ -2951,7 +2951,7 @@ uintptr_t GTAmemory::FindPattern(const char* pattern, const char* mask)
 		{
 			if (mask[pos + 1] == '\0')
 			{
-				addlog(ige::LogType::LOG_TRACE, "Pattern found");
+				addlog(ige::LogType::LOG_TRACE, "パターンを検出しました");
 				return (reinterpret_cast<uintptr_t>(retAddress) - searchLen);
 			}
 
@@ -2962,7 +2962,7 @@ uintptr_t GTAmemory::FindPattern(const char* pattern, const char* mask)
 			pos = 0;
 		}
 	}
-	addlog(ige::LogType::LOG_ERROR, "Pattern not found");
+	addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません");
 	return 0;
 }
 
@@ -2974,12 +2974,12 @@ void SpSnow::EnableSnow(bool bEnable)
 {
 	if (FiveM::IsFiveM()) return; // FiveM ではゲームコードを書き換えない
 
-	// Adresses
-	static auto SpSnow_addr1 = MemryScan::PatternScanner::FindPattern("\x80\x3D\x00\x00\x00\x00\x00\x74\x27\x84\xC0", "xx?????xxxx"); // not found in latest Legacy builds (3521)
-	static auto SpSnow_addr2 = MemryScan::PatternScanner::FindPattern("44 38 3D ? ? ? ? 74 0F 83 3F"); // 80 3d ? ? ? ? ? 8b 86 ? ? ? ? 74 find out what is being patched in legacy and do the same here.
-	static auto SpSnow_addr12 = MemryScan::PatternScanner::FindPattern("\x40\x38\x35\x00\x00\x00\x00\x74\x18\x84\xdb\x74\x14", "xxx????xxxxxx"); // not found in latest Legacy builds (3521)
-	static auto SpSnow_addr13 = MemryScan::PatternScanner::FindPattern("\x80\x3D\x00\x00\x00\x00\x00\x74\x25\xB9\x40\x00\x00\x00", "xx????xxxxxxxx"); // not found in latest Legacy builds (3521)
-	static auto SpSnow_addr22 = MemryScan::PatternScanner::FindPattern("44 38 3D ? ? ? ? 74 1D B9 40 00 00 00"); // eb ? 80 3d ? ? ? ? ? 74 ? b9 ? ? ? ? e8 ? ? ? ? 84 c3 74 ? c7 86 its somewhere here. find it.
+	// アドレス
+	static auto SpSnow_addr1 = MemryScan::PatternScanner::FindPattern("\x80\x3D\x00\x00\x00\x00\x00\x74\x27\x84\xC0", "xx?????xxxx"); // 最新のLegacyビルド(3521)では見つからない
+	static auto SpSnow_addr2 = MemryScan::PatternScanner::FindPattern("44 38 3D ? ? ? ? 74 0F 83 3F"); // 80 3d ? ? ? ? ? 8b 86 ? ? ? ? 74 Legacy版で何がパッチされているか調べ、ここでも同じことをする。
+	static auto SpSnow_addr12 = MemryScan::PatternScanner::FindPattern("\x40\x38\x35\x00\x00\x00\x00\x74\x18\x84\xdb\x74\x14", "xxx????xxxxxx"); // 最新のLegacyビルド(3521)では見つからない
+	static auto SpSnow_addr13 = MemryScan::PatternScanner::FindPattern("\x80\x3D\x00\x00\x00\x00\x00\x74\x25\xB9\x40\x00\x00\x00", "xx????xxxxxxxx"); // 最新のLegacyビルド(3521)では見つからない
+	static auto SpSnow_addr22 = MemryScan::PatternScanner::FindPattern("44 38 3D ? ? ? ? 74 1D B9 40 00 00 00"); // eb ? 80 3d ? ? ? ? ? 74 ? b9 ? ? ? ? e8 ? ? ? ? 84 c3 74 ? c7 86 この辺りにあるはず。探すこと。
 
 	auto& addr1 = SpSnow_addr1;
 	auto& addr2 = SpSnow_addr2;
@@ -2993,44 +2993,44 @@ void SpSnow::EnableSnow(bool bEnable)
 	if (!s_snowPatternsLogged)
 	{
 		s_snowPatternsLogged = true;
-		addlog(ige::LogType::LOG_DEBUG, "Scanning for snow toggle patterns");
+		addlog(ige::LogType::LOG_DEBUG, "雪の切り替え用パターンを検索中");
 		if (g_isEnhanced)
 		{
-			if (addrEnhanced) addlog(ige::LogType::LOG_TRACE, "Pattern found: SnowToggle (Enhanced) at " + std::to_string(addrEnhanced));
-			else addlog(ige::LogType::LOG_ERROR, "Pattern not found: SnowToggle (Enhanced)");
+			if (addrEnhanced) addlog(ige::LogType::LOG_TRACE, "パターンを検出: SnowToggle (Enhanced) アドレス: " + std::to_string(addrEnhanced));
+			else addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SnowToggle (Enhanced)");
 		}
 		else
 		{
-			if (addr1) addlog(ige::LogType::LOG_TRACE, "Pattern found: SnowToggle_addr1 (Legacy) at " + std::to_string(addr1));
-			else addlog(ige::LogType::LOG_ERROR, "Pattern not found: SnowToggle_addr1 (Legacy)");
+			if (addr1) addlog(ige::LogType::LOG_TRACE, "パターンを検出: SnowToggle_addr1 (Legacy) アドレス: " + std::to_string(addr1));
+			else addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SnowToggle_addr1 (Legacy)");
 
-			if (addr2) addlog(ige::LogType::LOG_TRACE, "Pattern found: SnowToggle_addr2 (Legacy) at " + std::to_string(addr2));
-			else addlog(ige::LogType::LOG_ERROR, "Pattern not found: SnowToggle_addr2 (Legacy)");
+			if (addr2) addlog(ige::LogType::LOG_TRACE, "パターンを検出: SnowToggle_addr2 (Legacy) アドレス: " + std::to_string(addr2));
+			else addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SnowToggle_addr2 (Legacy)");
 
-			if (addr12) addlog(ige::LogType::LOG_TRACE, "Pattern found: SnowToggle_addr12 (Legacy fallback) at " + std::to_string(addr12));
-			else addlog(ige::LogType::LOG_ERROR, "Pattern not found: SnowToggle_addr12 (Legacy fallback)");
+			if (addr12) addlog(ige::LogType::LOG_TRACE, "パターンを検出: SnowToggle_addr12 (Legacy fallback) アドレス: " + std::to_string(addr12));
+			else addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SnowToggle_addr12 (Legacy fallback)");
 
-			if (addr13) addlog(ige::LogType::LOG_TRACE, "Pattern found: SnowToggle_addr13 (Legacy fallback) at " + std::to_string(addr13));
-			else addlog(ige::LogType::LOG_ERROR, "Pattern not found: SnowToggle_addr13 (Legacy fallback)");
+			if (addr13) addlog(ige::LogType::LOG_TRACE, "パターンを検出: SnowToggle_addr13 (Legacy fallback) アドレス: " + std::to_string(addr13));
+			else addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SnowToggle_addr13 (Legacy fallback)");
 
-			if (addr22) addlog(ige::LogType::LOG_TRACE, "Pattern found: SnowToggle_addr22 (Legacy fallback) at " + std::to_string(addr22));
-			else addlog(ige::LogType::LOG_ERROR, "Pattern not found: SnowToggle_addr22 (Legacy fallback)");
+			if (addr22) addlog(ige::LogType::LOG_TRACE, "パターンを検出: SnowToggle_addr22 (Legacy fallback) アドレス: " + std::to_string(addr22));
+			else addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SnowToggle_addr22 (Legacy fallback)");
 		}
 	}
 
 	const bool isMinGameVersion3095 = GTAmemory::GetGameVersion() >= eGameVersion::VER_1_0_3095_0;
 
 	if (!g_isEnhanced) {
-		// Patterns may change
-		if (!addr1 && !isMinGameVersion3095) // This is simply kept for backwards compatibility.
+		// パターンは変わる可能性がある
+		if (!addr1 && !isMinGameVersion3095) // 後方互換性のためだけに残している。
 		{
 			if (!addr12)
 			{
 				if (!addr13)
 				{
-					addlog(ige::LogType::LOG_ERROR, "Snow toggle patterns not found; snow is not compatible with this GTA version");
+					addlog(ige::LogType::LOG_ERROR, "雪の切り替え用パターンが見つかりません。このGTAバージョンでは雪を使用できません");
 					BEGIN_TEXT_COMMAND_PRINT("STRING");
-					ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME("~r~Error:~s~ Snow is not compatible with this GTA Version.");
+					ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME("~r~エラー:~s~ このGTAバージョンでは雪を使用できません。");
 					END_TEXT_COMMAND_PRINT(2000, 1);
 					//auto snow_ptr = GetTunablePtr<INT32>(RawTunableIndex::TURN_SNOW_ON_OFF);
 					//*snow_ptr = bEnable ? 1 : 0;
@@ -3052,9 +3052,9 @@ void SpSnow::EnableSnow(bool bEnable)
 		{
 			if (!addr22)
 			{
-				addlog(ige::LogType::LOG_ERROR, "Snow toggle pattern (addr2) not found; snow is not compatible with this GTA version");
+				addlog(ige::LogType::LOG_ERROR, "雪の切り替え用パターン(addr2)が見つかりません。このGTAバージョンでは雪を使用できません");
 				BEGIN_TEXT_COMMAND_PRINT("STRING");
-				ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME("~r~Error:~s~ Snow is not compatible with this GTA Version.");
+				ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME("~r~エラー:~s~ このGTAバージョンでは雪を使用できません。");
 				END_TEXT_COMMAND_PRINT(2000, 1);
 				//auto snow_ptr = GetTunablePtr<INT32>(RawTunableIndex::TURN_SNOW_ON_OFF);
 				//*snow_ptr = bEnable ? 1 : 0;
@@ -3068,10 +3068,10 @@ void SpSnow::EnableSnow(bool bEnable)
 		}
 	}
 
-	// Initialize
+	// 初期化
 	if (!this->bInitialized)
 	{
-		addlog(ige::LogType::LOG_DEBUG, "Scanning for snow tracks patterns");
+		addlog(ige::LogType::LOG_DEBUG, "雪の足跡・轍用パターンを検索中");
 		if (g_isEnhanced) {
 
 			VirtualProtect((void*)(addrEnhanced - 11), 11, PAGE_EXECUTE_READWRITE, nullptr);
@@ -3079,25 +3079,25 @@ void SpSnow::EnableSnow(bool bEnable)
 			VirtualProtect((void*)(addrEnhanced - 24), 7, PAGE_EXECUTE_READWRITE, nullptr);
 			memcpy(&original2EnhancedSnow, (void*)(addrEnhanced - 24), 7);
 
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SnowTracks_traxv_call (Enhanced)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SnowTracks_traxv_call (Enhanced)");
 			this->traxv_call = MemryScan::PatternScanner::FindPattern("0f b6 15 ? ? ? ? 00 d2 08 c2 88 91");
-			if (this->traxv_call == NULL) { this->tracks_available = false; addlog(ige::LogType::LOG_ERROR, "Pattern not found: SnowTracks_traxv_call (Enhanced)"); }
-			else addlog(ige::LogType::LOG_TRACE, "Pattern found: SnowTracks_traxv_call (Enhanced) at " + std::to_string(this->traxv_call));
+			if (this->traxv_call == NULL) { this->tracks_available = false; addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SnowTracks_traxv_call (Enhanced)"); }
+			else addlog(ige::LogType::LOG_TRACE, "パターンを検出: SnowTracks_traxv_call (Enhanced) アドレス: " + std::to_string(this->traxv_call));
 
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SnowTracks_traxvt (Enhanced)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SnowTracks_traxvt (Enhanced)");
 			this->traxvt = MemryScan::PatternScanner::FindPattern("b8 ? ? ? ? 44 0f 44 f8 48 8b 86");
-			if (this->traxvt == NULL) { this->tracks_available = false; addlog(ige::LogType::LOG_ERROR, "Pattern not found: SnowTracks_traxvt (Enhanced)"); }
-			else addlog(ige::LogType::LOG_TRACE, "Pattern found: SnowTracks_traxvt (Enhanced) at " + std::to_string(this->traxvt));
+			if (this->traxvt == NULL) { this->tracks_available = false; addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SnowTracks_traxvt (Enhanced)"); }
+			else addlog(ige::LogType::LOG_TRACE, "パターンを検出: SnowTracks_traxvt (Enhanced) アドレス: " + std::to_string(this->traxvt));
 
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SnowTracks_traxp_call (Enhanced)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SnowTracks_traxp_call (Enhanced)");
 			this->traxp_call = MemryScan::PatternScanner::FindPattern("0f b6 05 ? ? ? ? 0f b6 91");
-			if (this->traxp_call == NULL) { this->tracks_available = false; addlog(ige::LogType::LOG_ERROR, "Pattern not found: SnowTracks_traxp_call (Enhanced)"); }
-			else addlog(ige::LogType::LOG_TRACE, "Pattern found: SnowTracks_traxp_call (Enhanced) at " + std::to_string(this->traxp_call));
+			if (this->traxp_call == NULL) { this->tracks_available = false; addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SnowTracks_traxp_call (Enhanced)"); }
+			else addlog(ige::LogType::LOG_TRACE, "パターンを検出: SnowTracks_traxp_call (Enhanced) アドレス: " + std::to_string(this->traxp_call));
 
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SnowTracks_traxpt (Enhanced)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SnowTracks_traxpt (Enhanced)");
 			this->traxpt = MemryScan::PatternScanner::FindPattern("b8 ? ? ? ? 44 89 f9 0f 45 c8 41 83 ff");
-			if (this->traxpt == NULL) { this->tracks_available = false; addlog(ige::LogType::LOG_ERROR, "Pattern not found: SnowTracks_traxpt (Enhanced)"); }
-			else addlog(ige::LogType::LOG_TRACE, "Pattern found: SnowTracks_traxpt (Enhanced) at " + std::to_string(this->traxpt));
+			if (this->traxpt == NULL) { this->tracks_available = false; addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SnowTracks_traxpt (Enhanced)"); }
+			else addlog(ige::LogType::LOG_TRACE, "パターンを検出: SnowTracks_traxpt (Enhanced) アドレス: " + std::to_string(this->traxpt));
 
 			if (this->tracks_available)
 			{
@@ -3106,43 +3106,43 @@ void SpSnow::EnableSnow(bool bEnable)
 			}
 		}
 		else {
-			// Unprotect Memory
+			// メモリ保護を解除
 			if (!isMinGameVersion3095) VirtualProtect((void*)addr1, 13, PAGE_EXECUTE_READWRITE, nullptr);
 			VirtualProtect((void*)(addr2 - 14), 14, PAGE_EXECUTE_READWRITE, nullptr);
 
-			// Copy original Memory
+			// 元のメモリをコピー
 			if (!isMinGameVersion3095) memcpy(&original1, (void*)addr1, 13);
 			memcpy(&original2, (void*)(addr2 - 14), 14);
 
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SnowTracks_traxv_call (Legacy)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SnowTracks_traxv_call (Legacy)");
 			this->traxv_call = MemryScan::PatternScanner::FindPattern("\x40\x38\x3D\x00\x00\x00\x00\x48\x8B\x42\x20", "xxx????xxxx");
-			if (this->traxv_call == NULL) { this->tracks_available = false; addlog(ige::LogType::LOG_ERROR, "Pattern not found: SnowTracks_traxv_call (Legacy)"); }
-			else addlog(ige::LogType::LOG_TRACE, "Pattern found: SnowTracks_traxv_call (Legacy) at " + std::to_string(this->traxv_call));
+			if (this->traxv_call == NULL) { this->tracks_available = false; addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SnowTracks_traxv_call (Legacy)"); }
+			else addlog(ige::LogType::LOG_TRACE, "パターンを検出: SnowTracks_traxv_call (Legacy) アドレス: " + std::to_string(this->traxv_call));
 
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SnowTracks_traxvt (Legacy)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SnowTracks_traxvt (Legacy)");
 			this->traxvt = MemryScan::PatternScanner::FindPattern("B9 ? ? ? ? 84 C0 44 0F 44 F1 48 8b 83");
-			if (this->traxvt == NULL) { this->tracks_available = false; addlog(ige::LogType::LOG_ERROR, "Pattern not found: SnowTracks_traxvt (Legacy)"); }
-			else addlog(ige::LogType::LOG_TRACE, "Pattern found: SnowTracks_traxvt (Legacy) at " + std::to_string(this->traxvt));
+			if (this->traxvt == NULL) { this->tracks_available = false; addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SnowTracks_traxvt (Legacy)"); }
+			else addlog(ige::LogType::LOG_TRACE, "パターンを検出: SnowTracks_traxvt (Legacy) アドレス: " + std::to_string(this->traxvt));
 
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SnowTracks_traxp_call (Legacy)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SnowTracks_traxp_call (Legacy)");
 			this->traxp_call = MemryScan::PatternScanner::FindPattern("80 3D ? ? ? ? ? 48 8B D9 74 37");
-			if (this->traxp_call == NULL) { this->tracks_available = false; addlog(ige::LogType::LOG_ERROR, "Pattern not found: SnowTracks_traxp_call (Legacy)"); }
-			else addlog(ige::LogType::LOG_TRACE, "Pattern found: SnowTracks_traxp_call (Legacy) at " + std::to_string(this->traxp_call));
+			if (this->traxp_call == NULL) { this->tracks_available = false; addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SnowTracks_traxp_call (Legacy)"); }
+			else addlog(ige::LogType::LOG_TRACE, "パターンを検出: SnowTracks_traxp_call (Legacy) アドレス: " + std::to_string(this->traxp_call));
 
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SnowTracks_traxpt (Legacy)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SnowTracks_traxpt (Legacy)");
 			this->traxpt = MemryScan::PatternScanner::FindPattern("\xB9\x00\x00\x00\x00\x84\xC0\x0F\x44\xD9\x48\x8B\x4F\x30", "x????xxxxxxxxx");
 			if (this->traxpt == NULL)
 			{
-				// The first pattern can't be found in newer legacy builds. Not sure starting from which version though.
-				// For that reason, if we don't find it, we look for the new one. (so that we don't break Menyoo for older versions)
-				addlog(ige::LogType::LOG_TRACE, "Scanning pattern: SnowTracks_traxpt (Legacy fallback)");
+				// 新しいLegacyビルドでは1つ目のパターンが見つからない(どのバージョンからかは不明)。
+				// そのため、見つからない場合は新しいパターンを検索する(旧バージョンでMenyooが壊れないように)。
+				addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: SnowTracks_traxpt (Legacy fallback)");
 				this->traxpt = MemryScan::PatternScanner::FindPattern("bb ? ? ? ? 48 8b 4f ? 48 81 c1");
-				if (this->traxpt == NULL) { this->tracks_available = false; addlog(ige::LogType::LOG_ERROR, "Pattern not found: SnowTracks_traxpt (Legacy fallback)"); }
-				else addlog(ige::LogType::LOG_TRACE, "Pattern found: SnowTracks_traxpt (Legacy fallback) at " + std::to_string(this->traxpt));
+				if (this->traxpt == NULL) { this->tracks_available = false; addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: SnowTracks_traxpt (Legacy fallback)"); }
+				else addlog(ige::LogType::LOG_TRACE, "パターンを検出: SnowTracks_traxpt (Legacy fallback) アドレス: " + std::to_string(this->traxpt));
 			}
 			else
 			{
-				addlog(ige::LogType::LOG_TRACE, "Pattern found: SnowTracks_traxpt (Legacy) at " + std::to_string(this->traxpt));
+				addlog(ige::LogType::LOG_TRACE, "パターンを検出: SnowTracks_traxpt (Legacy) アドレス: " + std::to_string(this->traxpt));
 			}
 
 			if (this->tracks_available)
@@ -3158,7 +3158,7 @@ void SpSnow::EnableSnow(bool bEnable)
 	//auto snow_ptr = GetTunablePtr<INT32>(RawTunableIndex::TURN_SNOW_ON_OFF);
 
 
-	// Toggle
+	// 切り替え
 	if (bEnable)
 	{
 		if (g_isEnhanced) {
@@ -3168,7 +3168,7 @@ void SpSnow::EnableSnow(bool bEnable)
 			FORCE_GROUND_SNOW_PASS(true);
 		}
 		else {
-			// NOP checks
+			// チェックをNOPで無効化
 			if (!isMinGameVersion3095)
 			{
 				if (bUseAddr13)
@@ -3203,12 +3203,12 @@ void SpSnow::EnableSnow(bool bEnable)
 				pFrom[11] = 0xC3; // ret
 				VirtualProtect(pFrom, 16, protect, &protect);
 			}
-			else // This is the case relevant to the latest legacy builds
+			else // 最新のLegacyビルドはこちらに該当
 			{
 				memset((void*)addr2, 0x90, 14);
 			}
 
-			// Weather
+			// 天候
 			//SET_WEATHER_TYPE_NOW_PERSIST("Snow");
 
 			//*snow_ptr = 1;
@@ -3218,7 +3218,7 @@ void SpSnow::EnableSnow(bool bEnable)
 			this->EnableTracks(true, true, true, true);
 			if (isMinGameVersion3095)
 				FORCE_GROUND_SNOW_PASS(true);
-			// Now on
+			// 有効化完了
 		}
 	}
 	else
@@ -3231,11 +3231,11 @@ void SpSnow::EnableSnow(bool bEnable)
 			FORCE_GROUND_SNOW_PASS(false);
 		}
 		else {
-			// Copy original bytes back
+			// 元のバイト列を書き戻す
 			if (!isMinGameVersion3095) memcpy((void*)addr1, &original1, 13);
 			memcpy((void*)addr2, &original2, 14);
 
-			// Weather
+			// 天候
 			//CLEAR_WEATHER_TYPE_PERSIST();
 			//SET_WEATHER_TYPE_NOW("Sunny");
 
@@ -3246,7 +3246,7 @@ void SpSnow::EnableSnow(bool bEnable)
 			this->EnableTracks(false, false, false, false);
 			if (isMinGameVersion3095)
 				FORCE_GROUND_SNOW_PASS(false);
-			// Now off
+			// 無効化完了
 		}
 	}
 }
@@ -3327,14 +3327,14 @@ void SpSnow::Tick()
 void GeneralGlobalHax::DisableAnnoyingRecordingUI(bool uSure)
 {
 	if (g_isEnhanced) {
-		return; // Current global is : 24009 + 130. For some reason getting it using pattern matching failed, even tho it works when tried in another mod.
-		// you could simply try to implement this. The pattern to scan for is 25 19 2C ? ? ? 2A 06 56 08 00 71 25 44 2C ? ? ? 20 56 04 00 71 2e 01 01
-		// In Enhanced. The globalId is at +27, and add the byte at +30 to it. 
-		// and 73 25 13 2C 09 ? ? 06 2A 56 09 00 73 25 13 2C 09 ? ? 06 1F 56 06 00 71 52 ? ? 42 ? 73 in Legacy. 
-		// The globalId is at +26, and add the byte at +29 to it.
+		return; // 現在のグローバルは 24009 + 130。他のMODでは動くのに、なぜかパターンマッチでの取得に失敗した。
+		// 実装を試す場合、スキャンするパターンは 25 19 2C ? ? ? 2A 06 56 08 00 71 25 44 2C ? ? ? 20 56 04 00 71 2e 01 01
+		// (Enhanced版)。globalIdは+27にあり、+30のバイトを加算する。
+		// Legacy版は 73 25 13 2C 09 ? ? 06 2A 56 09 00 73 25 13 2C 09 ? ? 06 1F 56 06 00 71 52 ? ? 42 ? 73。
+		// globalIdは+26にあり、+29のバイトを加算する。
 	}
 	else {
-		// Has to be updated every patch.
+		// パッチのたびに更新が必要。
 		switch (GTAmemory::GetGameVersion())
 		{
 		case eGameVersion::VER_1_0_757_4_NOSTEAM: case eGameVersion::VER_1_0_757_4_STEAM:
@@ -3389,7 +3389,7 @@ void GeneralGlobalHax::EnableBlockedMpVehiclesInSp()
 		const char* mask1604_0 = "x??xxxx??xxxxx?xx????xxxx?x";
 		const unsigned int offset1064_0 = 17;
 
-		// Updated pattern entirely thanks to @alexguirre
+		// パターンの更新はすべて@alexguirre氏のおかげ
 		const char* patt2802_0 = "\x2D\x00\x00\x00\x00\x2C\x01\x00\x00\x56\x04\x00\x71\x2E\x00\x01\x62\x00\x00\x00\x00\x04\x00\x71\x2E\x00\x01";
 		const char* mask2802_0 = "x??xxxx??xxxxx?xx????xxxx?x";
 		const unsigned int offset2802_0 = 17;
@@ -3410,55 +3410,55 @@ void GeneralGlobalHax::EnableBlockedMpVehiclesInSp()
 		}
 	}
 
-	addlog(ige::LogType::LOG_DEBUG, "Scanning code pages for the blocked-MP-vehicles-in-SP pattern");
+	addlog(ige::LogType::LOG_DEBUG, "SPでブロックされるMP車両のパターンをコードページから検索中");
 	for (int i = 0; i < shopController->CodePageCount(); i++)
 	{
 		int size = shopController->GetCodePageSize(i);
 		if (size)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: BlockedMpVehiclesInSp in code page " + std::to_string(i));
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: BlockedMpVehiclesInSp in code page " + std::to_string(i));
 			uintptr_t address = GTAmemory::FindPattern(pattern, mask, (const char*)shopController->GetCodePageAddress(i), size);
 			if (address)
 			{
-				addlog(ige::LogType::LOG_TRACE, "Pattern found: BlockedMpVehiclesInSp at " + std::to_string(address) + " (code page " + std::to_string(i) + ")");
+				addlog(ige::LogType::LOG_TRACE, "パターンを検出: BlockedMpVehiclesInSp アドレス: " + std::to_string(address) + " (コードページ " + std::to_string(i) + ")");
 				int globalindex = *(int*)(address + offset) & 0xFFFFFF;
-				addlog(ige::LogType::LOG_INFO, "Setting Global Variable " + std::to_string(globalindex) + " to true");
+				addlog(ige::LogType::LOG_INFO, "グローバル変数 " + std::to_string(globalindex) + " をtrueに設定します");
 				*GTAmemory::GetGlobalPtr<INT32>(globalindex) = 1;
 				return;
 			}
 		}
 	}
 
-	addlog(ige::LogType::LOG_ERROR, "Pattern not found: BlockedMpVehiclesInSp (check game version >= 1.0.678.1)");
+	addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: BlockedMpVehiclesInSp (ゲームバージョンが1.0.678.1以上か確認してください)");
 }
 
-// from EnableMPCars by drp4lyf
+// drp4lyf氏のEnableMPCarsより
 bool GTAmemory::FindShopController() {
 	return FindScript(0x39DA738B); // joaat("shop_controller")
 }
 
 bool GTAmemory::FindScript(int hash) {
 	__int64 patternAddr;
-	addlog(ige::LogType::LOG_DEBUG, "Scanning for script table address");
+	addlog(ige::LogType::LOG_DEBUG, "スクリプトテーブルのアドレスを検索中");
 	if (g_isEnhanced) {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: ScriptTableAddress (Enhanced)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: ScriptTableAddress (Enhanced)");
 		patternAddr = MemryScan::PatternScanner::FindPattern("48 03 05 ? ? ? ? 4c 85 c0 0f 84 ? ? ? ? e9");
 	}
 	else {
-		addlog(ige::LogType::LOG_TRACE, "Scanning pattern: ScriptTableAddress (Legacy)");
+		addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: ScriptTableAddress (Legacy)");
 		patternAddr = FindPattern("\x48\x03\x15\x00\x00\x00\x00\x4C\x23\xC2\x49\x8B\x08", "xxx????xxxxxx");
 	}
 
 	if (!patternAddr) {
-		addlog(ige::LogType::LOG_ERROR, "Pattern not found: ScriptTableAddress; aborting script lookup");
+		addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: ScriptTableAddress。スクリプトの検索を中止します");
 		return false;
 	}
-	addlog(ige::LogType::LOG_TRACE, "Pattern found: ScriptTableAddress at " + std::to_string(patternAddr));
+	addlog(ige::LogType::LOG_TRACE, "パターンを検出: ScriptTableAddress アドレス: " + std::to_string(patternAddr));
 	scriptTable = (ScriptTable*)(patternAddr + *(int*)(patternAddr + 3) + 7);
 
 	ScriptTableItem* Item = scriptTable->FindScript(hash);
 	if (Item == NULL) {
-		addlog(ige::LogType::LOG_ERROR, "Script not found for hash " + std::to_string(hash) + "; aborting");
+		addlog(ige::LogType::LOG_ERROR, "スクリプトが見つかりません。ハッシュ: " + std::to_string(hash) + "。処理を中止します");
 		return false;
 	}
 	while (!Item->IsLoaded())
@@ -3475,31 +3475,31 @@ void** GeneralGlobalHax::WorldPtrPtr()
 	static DWORD64 __dwWorldPtrAddr = 0x0U;
 	if (!__dwWorldPtrAddr)
 	{
-		addlog(ige::LogType::LOG_DEBUG, "Scanning for world pointer address");
+		addlog(ige::LogType::LOG_DEBUG, "ワールドポインターのアドレスを検索中");
 		if (g_isEnhanced) {
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: WorldPtrAddr (Enhanced)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: WorldPtrAddr (Enhanced)");
 			__dwWorldPtrAddr = MemryScan::PatternScanner::FindPattern("48 8b 05 ? ? ? ? 48 8b 40 ? 48 85 c0 0f 84 ? ? ? ? 0f 28 b0");
 		}
 		else {
-			addlog(ige::LogType::LOG_TRACE, "Scanning pattern: WorldPtrAddr (Legacy)");
+			addlog(ige::LogType::LOG_TRACE, "パターンをスキャン中: WorldPtrAddr (Legacy)");
 			__dwWorldPtrAddr = MemryScan::PatternScanner::FindPattern("48 8B 05 ? ? ? ? 45 ? ? ? ? 48 8B 48 08 48 85 C9 74 07");
 		}
 
 		if (__dwWorldPtrAddr)
 		{
-			addlog(ige::LogType::LOG_TRACE, "Pattern found: WorldPtrAddr at " + std::to_string(__dwWorldPtrAddr));
+			addlog(ige::LogType::LOG_TRACE, "パターンを検出: WorldPtrAddr アドレス: " + std::to_string(__dwWorldPtrAddr));
 			__dwWorldPtrAddr = __dwWorldPtrAddr + *reinterpret_cast<int*>(__dwWorldPtrAddr + 3) + 7;
 		}
 		else
 		{
-			addlog(ige::LogType::LOG_ERROR, "Pattern not found: WorldPtrAddr");
+			addlog(ige::LogType::LOG_ERROR, "パターンが見つかりません: WorldPtrAddr");
 		}
 	}
 	return reinterpret_cast<void**>(__dwWorldPtrAddr);
 }
 
-// Offsets are quite fragile and I don't have a clue when they changed, which might break Menyoo for people using older versions.
-// The best way to handle them is use pattern scanning to fetch them dynamically. For that reason I'll leave them as is.
+// オフセットは非常に壊れやすく、いつ変わったのかも分からないため、旧バージョンの利用者はMenyooが動かなくなる可能性がある。
+// 最善策はパターンスキャンで動的に取得すること。そのため現状のままにしておく。
 
 float GeneralGlobalHax::GetPlayerHeight()
 {
@@ -3512,7 +3512,7 @@ void GeneralGlobalHax::SetPlayerHeight(float value)
 	if (baddr)	*(GetMultilayerPointer<float*>(baddr, std::vector<DWORD>{0x8, 0x88})) = value;
 }
 
-// For 3521 (Legacy) and 814.9 (Enhanced), PlayerSwimSpeed is at {0x8, 0x10A8, 0x1C8}. 
+// 3521(Legacy)と814.9(Enhanced)では、PlayerSwimSpeedは {0x8, 0x10A8, 0x1C8} にある。
 
 float GeneralGlobalHax::GetPlayerSwimSpeed()
 {
@@ -3559,7 +3559,7 @@ void GeneralGlobalHax::SetPlayerSwimSpeed(float value)
 	}
 }
 
-// For 3521 (Legacy) and 814.9 (Enhanced), PlayerMovementSpeed is at {0x8, 0x10A8, 0xD50}.
+// 3521(Legacy)と814.9(Enhanced)では、PlayerMovementSpeedは {0x8, 0x10A8, 0xD50} にある。
 float GeneralGlobalHax::GetPlayerMovementSpeed()
 {
 	if (!g_isEnhanced) {
@@ -3612,7 +3612,7 @@ std::string GTAmemory::GetVehicleModelName(Hash hash) {
 	return "NOTFOUND";
 }
 
-//Example for the use of GetModelInfo
+// GetModelInfoの使用例
 std::string GTAmemory::GetVehicleMakeName(Hash modelHash) {
 	int index = 0xFFFF;
 	void* modelInfo = GetModelInfo(modelHash, &index);
@@ -3622,7 +3622,7 @@ std::string GTAmemory::GetVehicleMakeName(Hash modelHash) {
 	return ((CVehicleModelInfo1290*)modelInfo)->m_manufacturerName;
 }
 
-// Ped Variation Collections - Helper Functions
+// Pedバリエーションコレクション - 補助関数
 const char* GetCollectionNameHelper(CPedVariationInfo* info)
 {
 	if (!info || !g_GetCollectionName) return nullptr;
@@ -3639,7 +3639,7 @@ CPedVariationInfoCollection* GetPedVariationInfoCollection(int pedHandle)
 	return *(CPedVariationInfoCollection**)((uintptr_t)modelInfo + g_pedModelInfoVarInfoCollectionOffset);
 }
 
-// Implementation Functions
+// 実装関数
 
 GTAmemory::DrawableCollectionData GTAmemory::BuildDrawableCollectionData(int pedHandle, int componentId)
 {
@@ -3827,7 +3827,7 @@ std::string GTAmemory::GetPedPropCollectionString(int pedHandle, int anchorPoint
 	return nameStr + ":" + std::to_string(localIdx);
 }
 
-// UI3DSCENE stuff for render vehicle / object previews
+// 乗り物/オブジェクトのプレビュー描画用UI3DSCENE処理
 namespace UI3DScene
 {
 	namespace
@@ -3859,11 +3859,11 @@ namespace UI3DScene
 		constexpr uint32_t kElemLightIntensity = 0x64;
 		constexpr uint32_t kElemEnabled = 0x68;
 
-		// The scene camera's vertical FOV is re-read every frame by the viewport setup; the far plane is fixed at 1000.
+		// シーンカメラの垂直FOVはビューポート設定で毎フレーム再読み込みされる。ファークリップ面は1000固定。
 		constexpr uint32_t kCameraFovLegacy = 0x520;
 		constexpr uint32_t kCameraFovEnhanced = 0x500;
 
-		// Two light rigs (lerped by time of day) of 4 point lights placed at the element position + offset.
+		// ポイントライト4灯のライトリグ2組(時刻で補間)を、要素の位置+オフセットに配置する。
 		constexpr uint32_t kLightRigLegacy = 0x530;
 		constexpr uint32_t kLightRigEnhanced = 0x510;
 		constexpr int kLightRigs = 2;
@@ -3946,7 +3946,7 @@ namespace UI3DScene
 					void** ref = SlotEntity(m, i);
 					if (*ref == g_excludedEntity)
 					{
-						// Raw swap (no fwRegdRef add/remove): the entity cannot be deleted during this call.
+						// 生の入れ替え(fwRegdRefの追加/削除なし)。この呼び出し中にエンティティが削除されることはない。
 						hidden[i] = *ref;
 						*ref = nullptr;
 					}
@@ -3965,19 +3965,19 @@ namespace UI3DScene
 			}
 		}
 
-		// The slot draw calls drawHandler->AddToDrawList(entity, nullptr); non-ped draw handlers read the params and
-		// crash on null. The preview entity's draw handler gets a private vtable copy that substitutes params.
+		// スロット描画は drawHandler->AddToDrawList(entity, nullptr) を呼ぶが、Ped以外の描画ハンドラーは引数を読むため
+		// nullだとクラッシュする。プレビュー用エンティティの描画ハンドラーには、引数を差し替える専用のvtableコピーを持たせる。
 		constexpr uint32_t kEntityDrawHandler = 0x48;
 		constexpr int kVtableCopyEntries = 48;
 		typedef void*(__fastcall* AddToDrawList_t)(void* drawHandler, void* entity, void* params, void* a4);
 
 		int g_addToDrawListIndex = 2;
 		AddToDrawList_t g_origAddToDrawList = nullptr;
-		void* g_vtableCopy[kVtableCopyEntries] = {}; // never freed: a destroyed handler may still reference it
+		void* g_vtableCopy[kVtableCopyEntries] = {}; // 解放しない: 破棄済みハンドラーがまだ参照している可能性がある
 		void** g_patchedHandler = nullptr;
 		void* g_patchedHandlerVtable = nullptr;
 		alignas(16) uint8_t g_defaultDrawParams[64] = { 0xFF, 0 };
-		// Byte 1 = 1 makes objects draw directly instead of going into the world-phase instancing batch.
+		// バイト1 = 1にすると、オブジェクトはワールドフェーズのインスタンシングバッチに入らず直接描画される。
 		alignas(16) uint8_t g_extraDrawParams[64] = { 0xFF, 1 };
 
 		typedef void(__fastcall* DlAlign_t)(void* dlMgr, uint32_t alignment);
@@ -3986,8 +3986,8 @@ namespace UI3DScene
 		DlAlign_t g_dlAlign = nullptr;
 		DlAlloc_t g_dlAlloc = nullptr;
 
-		// Enhanced only: the slot draw refreshes the draw handler's per-frame data right before AddToDrawList. Entities
-		// the world pass didn't see (our chained attachments) are otherwise never refreshed and draw nothing.
+		// Enhanced版のみ: スロット描画はAddToDrawListの直前に描画ハンドラーのフレームごとのデータを更新する。
+		// ワールドパスの対象外(連結したアタッチメント)は、そうしないと更新されず何も描画されない。
 		typedef void(__fastcall* PrepareDraw_t)(void* entity);
 		PrepareDraw_t g_prepareDraw = nullptr;
 
@@ -4011,7 +4011,7 @@ namespace UI3DScene
 				g_dlAlign(mgr, 16);
 				return;
 			}
-			// Enhanced inlines the alignment: pad with a 0x7F000 command up to the next 16 bytes.
+			// Enhanced版はアラインメントがインライン化されている: 次の16バイト境界まで0x7F000コマンドで埋める。
 			uint32_t& cursor = *reinterpret_cast<uint32_t*>(mgr + 0x1830);
 			uint32_t mis = cursor & 0xF;
 			if (!mis)
@@ -4022,8 +4022,8 @@ namespace UI3DScene
 			cursor = (pad + (cursor & 0xFFFFFF)) | (cursor & 0xFF000000);
 		}
 
-		// Same world matrix override command the slot draw emits for its own entity. Without it, chained peds would all
-		// be drawn at the root's matrix.
+		// スロット描画が自身のエンティティに発行するのと同じワールド行列上書きコマンド。これがないと連結したPedはすべて
+		// ルートの行列位置に描画される。
 		void EmitOverrideMatrix(const uint8_t* entity)
 		{
 			if (!g_dlAlloc || !entity)
@@ -4050,7 +4050,7 @@ namespace UI3DScene
 			if (!fromUiScene || g_previewEntityDrawn)
 				result = g_origAddToDrawList(drawHandler, entity, params, a4);
 
-			// A slot only draws one entity, so attachments are drawn from inside the root's draw, in the same pass.
+			// 1スロットは1エンティティしか描画しないため、アタッチメントはルートの描画内で同じパスに描画する。
 			if (fromUiScene && !g_drawingExtras && g_extraEntityCount > 0)
 			{
 				g_drawingExtras = true;
@@ -4082,7 +4082,7 @@ namespace UI3DScene
 
 		void RestoreDrawHandler(uint8_t* entity)
 		{
-			// Only write if the entity still owns the handler we patched (it may have been recreated).
+			// エンティティがパッチしたハンドラーをまだ保持している場合のみ書き込む(再生成された可能性がある)。
 			if (g_patchedHandler && entity
 				&& *reinterpret_cast<void***>(entity + kEntityDrawHandler) == g_patchedHandler
 				&& *g_patchedHandler == g_vtableCopy)
@@ -4129,7 +4129,7 @@ namespace UI3DScene
 			return true;
 		if (!addr.preRenderCall || !addr.drawPrepCall || !addr.pushPreset || !addr.assignToSlot || !addr.managerGlobal)
 			return false;
-		// Both hook sites must still be call instructions.
+		// 2か所のフック位置は、どちらもcall命令のままである必要がある。
 		if (*reinterpret_cast<uint8_t*>(addr.preRenderCall) != 0xE8 || *reinterpret_cast<uint8_t*>(addr.drawPrepCall) != 0xE8)
 			return false;
 
@@ -4149,7 +4149,7 @@ namespace UI3DScene
 		g_slotDrawPrepHook = HookManager::SetCall(addr.drawPrepCall, &SlotDrawPrepStub);
 
 		g_ready = true;
-		addlog(ige::LogType::LOG_INFO, "UI3DScene: ready");
+		addlog(ige::LogType::LOG_INFO, "UI3DScene: 準備完了");
 		return true;
 	}
 
@@ -4195,7 +4195,7 @@ namespace UI3DScene
 		if (!g_assignToSlot(mgr, &presetHash, static_cast<uint32_t>(slot), entity, pos4, alpha))
 			return false;
 
-		// The game's assign always resets the rotation offset; write ours afterwards.
+		// ゲームの割り当て処理は回転オフセットを必ずリセットするため、その後に独自の値を書き込む。
 		auto rotOut = reinterpret_cast<float*>(mgr + g_off.slots + slot * kSlotStride + kSlotRotOffset);
 		rotOut[0] = rot[0];
 		rotOut[1] = rot[1];
@@ -4315,7 +4315,7 @@ namespace UI3DScene
 					dst[kLightPos / 4 + i] = src[kLightPos / 4 + i] * positionScale;
 					distSq += dst[kLightPos / 4 + i] * dst[kLightPos / 4 + i];
 				}
-				// Oversized light volumes run past the far plane and stop rendering, so only reach across the build.
+				// ライトの範囲が大きすぎるとファークリップ面を超えて描画されなくなるため、構築物に届く範囲にとどめる。
 				dst[kLightRadius / 4] = coverRadius > 0.0f
 					? (std::max)(src[kLightRadius / 4], std::sqrt(distSq) + coverRadius)
 					: src[kLightRadius / 4] * radiusScale;

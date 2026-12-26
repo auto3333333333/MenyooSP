@@ -43,7 +43,7 @@ void InitMenyoo()
 	std::string gameName = g_isEnhanced ? "GTA5_Enhanced" : "GTA5";
 
 	if (!GetModuleInformation(GetCurrentProcess(), g_MainModule, &g_MainModuleInfo, sizeof(g_MainModuleInfo)))
-		addlog(ige::LogType::LOG_ERROR, "Unable to get MODULEINFO from " + gameName + ".exe");
+		addlog(ige::LogType::LOG_ERROR, "MODULEINFOを取得できません: " + gameName + ".exe");
 	else
 	{
 		std::ostringstream moduleinfostream;
@@ -57,10 +57,10 @@ void InitMenyoo()
 	// FiveM はゲームコードを独自に管理しているため、フックは張らない
 	if (!FiveM::IsFiveM())
 	{
-		addlog(ige::LogType::LOG_TRACE, "Attempting to Setup Hooks");
+		addlog(ige::LogType::LOG_TRACE, "フックの設定を試行中");
 		setupHooks();
 	}
-	addlog(ige::LogType::LOG_TRACE, "Initialising GTAmemory");
+	addlog(ige::LogType::LOG_TRACE, "GTAmemoryを初期化中");
 	GTAmemory::Init();
 
 	FiveM::g_initDone = true;
@@ -79,14 +79,14 @@ BOOL APIENTRY DllMain(HMODULE hInstance, DWORD reason, LPVOID lpReserved)
 		if (!FiveM::IsFiveM())
 			InitMenyoo();
 
-		addlog(ige::LogType::LOG_TRACE, "Registering Script ThreadMenyooMain");
+		addlog(ige::LogType::LOG_TRACE, "スクリプトスレッド ThreadMenyooMain を登録中");
 		scriptRegister(hInstance, ThreadMenyooMain);
-		addlog(ige::LogType::LOG_TRACE, "Registering Script Thread_menu_loops2");
+		addlog(ige::LogType::LOG_TRACE, "スクリプトスレッド Thread_menu_loops2 を登録中");
 		scriptRegisterAdditionalThread(hInstance, ThreadMenuLoops2);
 
-		addlog(ige::LogType::LOG_TRACE, "Registering Keyboard Handler");
+		addlog(ige::LogType::LOG_TRACE, "キーボードハンドラーを登録中");
 		keyboardHandlerRegister(OnKeyboardMessage);
-		addlog(ige::LogType::LOG_TRACE, "Finished Registering scripts");
+		addlog(ige::LogType::LOG_TRACE, "スクリプトの登録が完了しました");
 
 		break;
 	}

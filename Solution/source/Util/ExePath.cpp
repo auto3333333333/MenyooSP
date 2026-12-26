@@ -116,7 +116,7 @@ void get_all_filenames_with_extension(const std::string& directory, const std::s
 	struct stat stinfo;
 	if (stat(directory.c_str(), &stinfo) == 0)
 	{
-		if (stinfo.st_mode & S_IFDIR) // is folder
+		if (stinfo.st_mode & S_IFDIR) // フォルダーの場合
 		{
 			DIR* dir_point = opendir(directory.c_str());
 			if (dir_point == nullptr)
@@ -137,13 +137,13 @@ void get_all_filenames_with_extension(const std::string& directory, const std::s
 
 std::string GetClipboardText()
 {
-	// Try opening the clipboard
+	// クリップボードを開く
 	if (!OpenClipboard(nullptr))
 	{
 		return std::string();
 	}
 
-	// Get handle of clipboard object for ANSI text
+	// テキスト用クリップボードオブジェクトのハンドルを取得
 	HANDLE hData = GetClipboardData(CF_UNICODETEXT);
 	if (hData == nullptr)
 	{
@@ -151,7 +151,7 @@ std::string GetClipboardText()
 		return std::string();
 	}
 
-	// Lock the handle to get the actual text pointer
+	// ハンドルをロックしてテキストの実ポインターを取得
 	wchar_t* pszText = static_cast<wchar_t*>(GlobalLock(hData));
 	if (pszText == nullptr)
 	{
@@ -159,13 +159,13 @@ std::string GetClipboardText()
 		return std::string();
 	}
 
-	// Save text in a string class instance
+	// 文字列クラスにテキストを保存
 	std::wstring wtext(pszText);
 
-	// Release the lock
+	// ロックを解除
 	GlobalUnlock(hData);
 
-	// Release the clipboard
+	// クリップボードを解放
 	CloseClipboard();
 
 	int sizeNeeded = WideCharToMultiByte(CP_UTF8, 0, wtext.c_str(), (int)wtext.size(), nullptr, 0, nullptr, nullptr);

@@ -21,7 +21,7 @@
 #include "../Util/FiveM.h"
 #include "..\Util\keyboard.h"
 #include "..\Scripting\enums.h"
-#include "..\Natives\types.h" // RGBA/RgbS & types
+#include "..\Natives\types.h" // RGBA/RgbSと型
 #include "..\Natives\natives2.h"
 #include "..\Scripting\DxHookIMG.h"
 #include "..\Scripting\TimecycleModification.h"
@@ -105,14 +105,14 @@ bool defaultPedSet = false;
 
 void Menu::justopened()
 {
-	Game::Print::PrintBottomLeft(oss_ << "Menyoo PC v" << MENYOO_CURRENT_VER_ << " by ItsJustCurtis and MAFINS");
+	Game::Print::PrintBottomLeft(oss_ << "Menyoo PC v" << MENYOO_CURRENT_VER_ << " 作者: ItsJustCurtis、MAFINS");
 
 	Menu::RequestMenuTextures();
 
 	SET_AUDIO_FLAG("IsDirectorModeActive", true);
 
 	SET_THIS_SCRIPT_CAN_BE_PAUSED(0);
-	SET_THIS_SCRIPT_CAN_REMOVE_BLIPS_CREATED_BY_ANY_SCRIPT(0); // lol poopoo dummy me this isn't a ysc
+	SET_THIS_SCRIPT_CAN_REMOVE_BLIPS_CREATED_BY_ANY_SCRIPT(0); // これはyscではなかった(作者のうっかりメモ)
 
 	if (!GTAmemory::GetIsEnhanced()) {
 		if (
@@ -127,15 +127,15 @@ void Menu::justopened()
 			IS_DLC_PRESENT(GET_HASH_KEY("patchdayg9ecng")) or
 			IS_DLC_PRESENT(GET_HASH_KEY("patch2024_01_g9ec")) or
 			IS_DLC_PRESENT(GET_HASH_KEY("mp2024_01_g9ec")) or
-			IS_DLC_PRESENT(GET_HASH_KEY("mp2024_02_g9ec"))			//this hardcoding needs to get in the bin.
+			IS_DLC_PRESENT(GET_HASH_KEY("mp2024_02_g9ec"))			// このハードコーディングは廃止すべき。
 			)
 		{
 			//Game::Print::PrintBottomCentre("~r~Warning~s~: 9th Gen content detected, Game may crash. Read Menyoolog for fix instructions.");
-				 //Rockstar seems to have fixed the invalid content crash in legacy, removing the on-screen warning, but will keep the log warning.
-			ige::myLog << ige::LogType::LOG_WARNING << "Gen9 Content found in dlcpacks, this can cause instability when attempted to be loaded by Menyoo." << std::endl
-				<< "			You can find these in your dlclist.xml by searching for \"g9\" and removing these lines or using a comment." << std::endl
-				<< "				    		For example: <!--<Item>dlcpacks:/mpg9ec/</Item>-->" << std::endl << std::endl
-				<< "				    Current known Gen9 Packs:" << std::endl
+				 // Legacy版の不正コンテンツによるクラッシュはRockstarが修正した模様。画面上の警告は削除し、ログの警告は残す。
+			ige::myLog << ige::LogType::LOG_WARNING << "dlcpacksに第9世代(Gen9)コンテンツがあります。Menyooが読み込もうとすると不安定になる場合があります。" << std::endl
+				<< "			dlclist.xmlで \"g9\" を検索し、該当する行を削除するかコメントアウトしてください。" << std::endl
+				<< "				    		例: <!--<Item>dlcpacks:/mpg9ec/</Item>-->" << std::endl << std::endl
+				<< "				    現在判明しているGen9パック:" << std::endl
 				<< "				    		patchdayg9ecng" << std::endl
 				<< "				    		mpsum2_g9ec" << std::endl
 				<< "				   	 	patchday27g9ecng" << std::endl
@@ -146,17 +146,17 @@ void Menu::justopened()
 				<< "				   	 	patch2024_01_g9ec" << std::endl
 				<< "				   	 	mp2024_01_g9ec" << std::endl
 				<< "				  	  	mp2024_02_g9ec" << std::endl << std::endl
-				<< "				    Note: mp2024_02 also contains bugged content. If you continue to experience issues, removing this may help" << std::endl << std::endl;
+				<< "				    注: mp2024_02にも不具合のあるコンテンツが含まれます。問題が続く場合は、削除すると改善することがあります" << std::endl << std::endl;
 		}
 		else if (
-			IS_DLC_PRESENT(GET_HASH_KEY("mp2024_02")) 		//f*cking rockstar cocked up some clothes, this warning is the only protection. 
+			IS_DLC_PRESENT(GET_HASH_KEY("mp2024_02")) 		// Rockstarが一部の衣装を壊したため、この警告が唯一の対策。
 			)
 		{
 			//Game::Print::PrintBottomCentre("~r~Warning~s~: DLCPack mp2024_02 present, Game may crash. Read Menyoolog for fix instructions.");
-			ige::myLog << ige::LogType::LOG_WARNING << "mp2024_02 found in dlcpacks, certain bugged clothing can cause instability when attempted to be loaded by Menyoo." << std::endl
-				<< "				    You can find this in your dlclist.xml by searching for \"mp2024_02\" and removing these lines or using a comment." << std::endl
-				<< "				    		For example: <!--<Item>dlcpacks:/mp2024_02/</Item>-->" << std::endl << std::endl
-				<< "				    Note: this issue can be ignored if bugged content has been fixed by a mod" << std::endl;
+			ige::myLog << ige::LogType::LOG_WARNING << "dlcpacksにmp2024_02があります。不具合のある一部の衣装をMenyooが読み込もうとすると不安定になる場合があります。" << std::endl
+				<< "				    dlclist.xmlで \"mp2024_02\" を検索し、該当する行を削除するかコメントアウトしてください。" << std::endl
+				<< "				    		例: <!--<Item>dlcpacks:/mp2024_02/</Item>-->" << std::endl << std::endl
+				<< "				    注: MODで不具合が修正されている場合、この警告は無視できます" << std::endl;
 		}
 	}
 
@@ -165,27 +165,27 @@ void Menu::justopened()
 inline void MenyooMain()
 {	
 	bool firstTick = true;
-	addlog(ige::LogType::LOG_TRACE, "Loading Textures");
+	addlog(ige::LogType::LOG_TRACE, "テクスチャを読み込み中");
 	DxHookIMG::LoadAllMenyooTexturesInit();
-	addlog(ige::LogType::LOG_TRACE, "Populate Anims List");
+	addlog(ige::LogType::LOG_TRACE, "アニメーション一覧を作成中");
 	sub::AnimationMenu::PopulateAllPedAnimsList();
-	addlog(ige::LogType::LOG_TRACE, "Populate Favourites");
+	addlog(ige::LogType::LOG_TRACE, "お気に入りを読み込み中");
 	sub::WeaponFavourites_catind::PopulateFavouritesInfo();
-	addlog(ige::LogType::LOG_TRACE, "Populate Decals");
+	addlog(ige::LogType::LOG_TRACE, "デカール一覧を作成中");
 	sub::PedDecals::PopulateDecalsDict();
-	addlog(ige::LogType::LOG_TRACE, "Populate Animals");
+	addlog(ige::LogType::LOG_TRACE, "動物一覧を作成中");
 	sub::AnimalRiding::PopulateAnimals();
-	addlog(ige::LogType::LOG_TRACE, "Populate Vehicle Previews");
+	addlog(ige::LogType::LOG_TRACE, "乗り物プレビューを準備中");
 	sub::VehicleSpawner::PopulateVehicleBmps();
-	addlog(ige::LogType::LOG_TRACE, "Populate Folder Previews");
+	addlog(ige::LogType::LOG_TRACE, "フォルダープレビューを準備中");
 	sub::FolderPreviewBmps_catind::PopulateFolderBmps();
-	addlog(ige::LogType::LOG_TRACE, "Populate Voice Data");
+	addlog(ige::LogType::LOG_TRACE, "音声データを読み込み中");
 	sub::Speech::PopulateVoiceData();
-	addlog(ige::LogType::LOG_TRACE, "Populate Timecycle Names");
+	addlog(ige::LogType::LOG_TRACE, "タイムサイクル名を読み込み中");
 	TimecycleModification::PopulateTimecycleNames();
-	addlog(ige::LogType::LOG_TRACE, "Populate Global Entity Arrays");
+	addlog(ige::LogType::LOG_TRACE, "グローバルエンティティ配列を作成中");
 	PopulateGlobalEntityModelsArrays();
-	addlog(ige::LogType::LOG_TRACE, "Populate Cutscene Labels");
+	addlog(ige::LogType::LOG_TRACE, "カットシーンのラベルを読み込み中");
 	sub::CutscenePlayer::PopulateCutsceneLabels();
 
 	DWORD tickNow = GetTickCount();
@@ -202,33 +202,33 @@ inline void MenyooMain()
 	g_FlashTick = tickNow;
 
 
-	addlog(ige::LogType::LOG_TRACE, "Check Valid for Block Vehicles");
+	addlog(ige::LogType::LOG_TRACE, "ブロックされた乗り物を解除できるか確認中");
 	if (!FiveM::IsFiveM() && !NETWORK_IS_SESSION_STARTED() && !IS_COMMANDLINE_END_USER_BENCHMARK() && !LANDING_SCREEN_STARTED_END_USER_BENCHMARK())
 	{
-		addlog(ige::LogType::LOG_TRACE, "Valid, Enabling Blocked Vehicles");
+		addlog(ige::LogType::LOG_TRACE, "確認OK。ブロックされた乗り物を有効化します");
 		if (GTAmemory::FindShopController())
 			GeneralGlobalHax::EnableBlockedMpVehiclesInSp();
 	}
 	else
 	{
-		addlog(ige::LogType::LOG_ERROR, "Invalid, Unable to Unblock Vehicles");
+		addlog(ige::LogType::LOG_ERROR, "確認NG。乗り物のブロックを解除できません");
 	}
 
-	addlog(ige::LogType::LOG_TRACE, "Creating Tick loop");
+	addlog(ige::LogType::LOG_TRACE, "Tickループを作成中");
 	for (;;)
 	{
 		if (firstTick)
-			addlog(ige::LogType::LOG_TRACE, "First Tick - Textures");
+			addlog(ige::LogType::LOG_TRACE, "初回Tick - テクスチャ");
 		DxHookIMG::DxTexture::GlobalDrawOrderRef() = -9999;
 		if (firstTick)
-			addlog(ige::LogType::LOG_TRACE, "First Tick - Tick");
+			addlog(ige::LogType::LOG_TRACE, "初回Tick - Tick処理");
 		Menu::Tick();
 		if (firstTick)
-			addlog(ige::LogType::LOG_TRACE, "First Tick - Load MenyooConfig");
+			addlog(ige::LogType::LOG_TRACE, "初回Tick - MenyooConfigを読み込み");
 		TickMenyooConfig();
 		TickSpoonerAutoSave();
 		if (firstTick)
-			addlog(ige::LogType::LOG_TRACE, "First Tick - Neonanims");
+			addlog(ige::LogType::LOG_TRACE, "初回Tick - ネオンアニメーション");
 		if (loop_neon_rgb || carColorChange) TickRainbowFader();
 		if (loop_neon_fade == 1)   TickNeonFadeAnim();
 		if (loop_neon_fade == 2)   TickNeonHeartbeatAnim();
@@ -239,7 +239,7 @@ inline void MenyooMain()
 		if (loop_neon_flash == 1)  TickNeonFlashAnim();
 		WAIT(0);
 		if (firstTick)
-			addlog(ige::LogType::LOG_TRACE, "First Tick - looping");
+			addlog(ige::LogType::LOG_TRACE, "初回Tick - ループ開始");
 		firstTick = false;
 	}
 
@@ -255,14 +255,14 @@ void ThreadMenyooMain()
 	if (!s_imguiInitAttempted && !g_isEnhanced && !FiveM::IsFiveM())
 	{
 		s_imguiInitAttempted = true;
-		addlog(ige::LogType::LOG_TRACE, "Spawning ImGui spooner init thread");
+		addlog(ige::LogType::LOG_TRACE, "ImGui Spooner初期化スレッドを起動中");
 		CreateThread(NULL, 0, [](LPVOID) -> DWORD {
 			sub::Spooner::ImGuiSpooner::Initialize();
 			return 0;
 		}, NULL, 0, NULL);
 	}
 
-	addlog(ige::LogType::LOG_TRACE, "Launching MenyooMain");
+	addlog(ige::LogType::LOG_TRACE, "MenyooMainを起動中");
 	MenyooMain();
 }
 
@@ -270,7 +270,7 @@ void TickMenyooConfig()
 {
 	static bool firstTick = true;
 	if (firstTick)
-		addlog(ige::LogType::LOG_TRACE, "First Tick - Run TickMenyooConfig");
+		addlog(ige::LogType::LOG_TRACE, "初回Tick - TickMenyooConfigを実行");
 	//if (GetTickCount() > g_MenyooConfigOnceTick + 9000U)
 	if (GetTickCount() > g_MenyooConfigTick + 30000U)
 	{
@@ -339,7 +339,7 @@ void TickRainbowFader()
 	const DWORD now = GetTickCount();
 	static bool firstTick = true;
 	if (firstTick)
-		addlog(ige::LogType::LOG_TRACE, "First Tick - Run TickRainbowFader");
+		addlog(ige::LogType::LOG_TRACE, "初回Tick - TickRainbowFaderを実行");
 	if (now > g_FaderTick + 20U) {
 		auto& colour = g_fadedRGB;
 		if (colour.R > 0 && colour.B == 0)
@@ -563,7 +563,7 @@ void TickNeonFwkAnim()
 	}
 }
 
-// Global state variables
+// グローバル状態変数
 
 RgbS g_fadedRGB(255, 0, 0), g_neonFade(0, 0, 0), g_neonSlide(0, 0, 0), g_neonHeart(0,0,0), g_neonShift(0, 0, 0);
 bool g_neonFlash = 0;
@@ -613,12 +613,12 @@ bool bitFreezeVehicle = false;
 bool bitVehicleSlippyTires = false;
 
 
-// String variables used in various submenus for search, storage, etc.
+// 各サブメニューで検索や保存などに使う文字列変数
 std::string dict;
 std::string dict2;
 std::string dict3;
 
-// Spawn vehicle settings
+// 乗り物生成の設定
 std::string g_spawnVehiclePlateText = "MENYOO";
 INT8 g_spawnVehiclePlateType = 5;
 INT8 g_spawnVehiclePlateTexterValue = 0;
@@ -764,7 +764,7 @@ bool objectSpawnForgeAssistance = false;
 bool g_unlockMaxIDs = false;
 UINT8 max_shapeAndSkinIDs = 46;
 
-// Game - HUD
+// ゲーム - HUD
 void DisplayFullHUDThisFrame(bool bEnabled)
 {
 	DISPLAY_AMMO_THIS_FRAME(bEnabled);
@@ -799,7 +799,7 @@ void DisplayFullHUDThisFrame(bool bEnabled)
 	}
 }
 
-// World - Entities
+// ワールド - エンティティ
 void UpdateNearbyStuffArraysTick()
 {
 	nearbyPeds.clear();
@@ -838,7 +838,7 @@ void UpdateNearbyStuffArraysTick()
 	}
 }
 
-// Game - HUD (teleport to wp command)
+// ゲーム - HUD(ウェイポイントへのテレポート)
 void SetPauseMenuTeleToWpCommand()
 {
 	if ((PauseMenuState)GET_PAUSE_MENU_STATE() == PauseMenuState::ViewingMap)
@@ -892,7 +892,7 @@ void SetPTFXLopTick()
 	}
 }
 
-// Time
+// 時間
 void SetSyncClockTime()
 {
 	time_t now = time(0);
@@ -902,7 +902,7 @@ void SetSyncClockTime()
 	SET_CLOCK_TIME(t.tm_hour, t.tm_min, t.tm_sec);
 }
 
-// Misc - massacre mode
+// その他 - 大虐殺モード
 void SetMassacreModeTick()
 {
 	float tempCoords1[3];
@@ -949,7 +949,7 @@ int GetRandomSpriteId()
 	static size_t index = 0;
 	static std::mt19937 rng(static_cast<unsigned int>(std::time(nullptr)));
 
-	// Shuffle the values once we've used them all
+	// すべての値を使い切ったらシャッフルする
 	if (index == 0)
 	{
 		std::shuffle(values.begin(), values.end(), rng);
@@ -958,12 +958,12 @@ int GetRandomSpriteId()
 	int value = values[index++];
 	if (index >= values.size())
 	{
-		index = 0; // Reset for the next shuffle cycle
+		index = 0; // 次のシャッフル周期に向けてリセット
 	}
 
 	return value;
 }
-// Misc
+// その他
 void SetBlackoutEMPMode()
 {
 	SET_ARTIFICIAL_LIGHTS_STATE(TRUE);
@@ -1016,7 +1016,7 @@ void SetBlackoutMode()
 	SET_ARTIFICIAL_VEHICLE_LIGHTS_STATE(FALSE);
 }
 
-// Playerped - ability
+// プレイヤーPed - アビリティ
 void SetSelfNearbyPedsCalm()
 {
 	for (auto& ped : nearbyPeds)
@@ -1035,7 +1035,7 @@ void NetworkSetEveryoneIgnorePlayer(Player player)
 	SET_IGNORE_LOW_PRIORITY_SHOCKING_EVENTS(player, 1);
 }
 
-// World
+// ワールド
 void SetExplosionAtCoords(GTAentity entity, Vector3 pos, UINT8 type, float radius, float camshake, bool sound, bool invis, GTAentity owner)
 {
 	const Vector3& Pos = (entity.Handle() == 0) ? pos : entity.GetOffsetInWorldCoords(pos);
@@ -1049,7 +1049,7 @@ void SetExplosionAtCoords(GTAentity entity, Vector3 pos, UINT8 type, float radiu
 		ADD_EXPLOSION(Pos.x, Pos.y, Pos.z, type, radius, sound, invis, camshake, false);
 	}
 }
-// World-Misc
+// ワールド - その他
 void StartFireworksAtCoords(const Vector3& pos, const Vector3& rot, float scale)
 {
 	if (!HAS_NAMED_PTFX_ASSET_LOADED("scr_indep_fireworks"))
@@ -1064,7 +1064,7 @@ void StartFireworksAtCoords(const Vector3& pos, const Vector3& rot, float scale)
 	}
 }
 
-// Weapon - funguns
+// 武器 - お遊び銃
 void SetTargetIntoSlot()
 {
 	GTAplayer player = PLAYER_ID();
@@ -1829,12 +1829,12 @@ void SetPedNoRagdollOff(Ped ped)
 }
 void SetPedSeatbeltOn(Ped ped)
 {
-	SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE(ped, 1); // state cantFollOff
+	SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE(ped, 1); // 状態: 落下しない
 	SET_PED_CONFIG_FLAG(ped, ePedConfigFlags::WillFlyThruWindscreen, false);
 }
 void SetPedSeatbeltOff(Ped ped)
 {
-	SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE(ped, 0); // state canFallOff
+	SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE(ped, 0); // 状態: 落下する
 	SET_PED_CONFIG_FLAG(ped, ePedConfigFlags::WillFlyThruWindscreen, true);
 }
 
@@ -1879,9 +1879,9 @@ void DrawGameInfo()
 	constexpr float HUD_LINE_HEIGHT = 0.025f;
 	const Vector2 HUD_FONT_SIZE(0.35f, 0.35f);
 
-	float hudY = 0.09f; // automatically increments with each drawn line
+	float hudY = 0.09f; // 行を描画するたびに自動で加算
 
-	// automatically move the HUD to the left if menyoo menus are on the right to make sure that neither is obstructed
+	// Menyooのメニューが右側にある場合は、重ならないようHUDを自動で左へ移動
 	bool bRightJustified = get_xcoord_at_menu_leftEdge(0.0f, false) < 0.5f;
 	float hudX = bRightJustified ? 0.98f : 0.02f;
 	Vector2 hudTextWrap = bRightJustified ? Vector2(0.0f, 0.98f) : Vector2(0.0f, 1.0f);
@@ -1905,29 +1905,29 @@ void DrawGameInfo()
 	{
 		auto fps = FPSCounter::g_fpsCounter.Get();
 		drawText(std::to_string(fps) + " FPS");
-		hudY += HUD_LINE_HEIGHT/2; // for visual separation between hud elements
+		hudY += HUD_LINE_HEIGHT/2; // HUD要素同士を見た目上区切る
 	}
 
 	if (bDisplayXyzhCoords)
 	{
 		Vector3 pos = GET_ENTITY_COORDS(PLAYER_PED_ID(), 1);
 		float heading = GET_ENTITY_HEADING(PLAYER_PED_ID());
-		drawText("Coords:");
+		drawText("座標:");
 		drawFloat(pos.x, 4);
 		drawFloat(pos.y, 4);
 		drawFloat(pos.z, 4);
 		drawFloat(heading, 4);
-		hudY += HUD_LINE_HEIGHT/2; // for visual separation between hud elements
+		hudY += HUD_LINE_HEIGHT/2; // HUD要素同士を見た目上区切る
 	}
 
 	if (sub::Spooner::SpoonerMode::bEnabled && sub::Spooner::Settings::bDisplaySpoonerInfo)
 	{
 		auto stats = sub::Spooner::SpoonerMode::GetSpoonerStats();
-		drawText("Total Entities Spawned: " + std::to_string(stats.totalNumEntities));
-		drawText("Objects Spawned: " + std::to_string(stats.totalNumProps));
-		drawText("Peds Spawned: " + std::to_string(stats.totalNumPeds));
-		drawText("Vehicles Spawned: " + std::to_string(stats.totalNumVehicles));
-		hudY += HUD_LINE_HEIGHT/2; // for visual separation between hud elements
+		drawText("生成したエンティティ総数: " + std::to_string(stats.totalNumEntities));
+		drawText("生成したオブジェクト数: " + std::to_string(stats.totalNumProps));
+		drawText("生成したPed数: " + std::to_string(stats.totalNumPeds));
+		drawText("生成した乗り物数: " + std::to_string(stats.totalNumVehicles));
+		hudY += HUD_LINE_HEIGHT/2; // HUD要素同士を見た目上区切る
 	}
 }
 
@@ -1945,10 +1945,10 @@ void SetLocalSupermanManual()
 
 	if (isInParaFreeFall)
 	{
-		Keybinds::AddBindIB("superman_ascend", "Up");
-		Keybinds::AddBindIB("superman_descend", "Down");
-		Keybinds::AddBindIB("superman_boost", "Boost");
-		Keybinds::AddBindIB("superman_freeze", "Brake");
+		Keybinds::AddBindIB("superman_ascend", "上昇");
+		Keybinds::AddBindIB("superman_descend", "下降");
+		Keybinds::AddBindIB("superman_boost", "ブースト");
+		Keybinds::AddBindIB("superman_freeze", "ブレーキ");
 
 		if (Keybinds::IsHeld("superman_boost"))
 		{
@@ -1999,7 +1999,7 @@ void SetPedSupermanAuto(Ped ped)
 		if (ped == PLAYER_PED_ID())
 		{
 			DISABLE_CONTROL_ACTION(2, INPUT_PARACHUTE_DEPLOY, TRUE);
-			Keybinds::AddBindIB("superman_freeze", "Temporary Brake");
+			Keybinds::AddBindIB("superman_freeze", "一時ブレーキ");
 			if (Keybinds::IsHeld("superman_freeze"))
 			{
 				FREEZE_ENTITY_POSITION(ped, true);
@@ -2085,7 +2085,7 @@ void SetLocalCarJump()
 
 		switch (carJump)
 		{
-		case 1: // Tap
+		case 1: // 短押し
 			if (vehicle.Model().IsBicycle())
 			{
 				bPressed = IS_CONTROL_JUST_PRESSED(2, INPUT_VEH_JUMP);
@@ -2100,7 +2100,7 @@ void SetLocalCarJump()
 				vehicle.ApplyForceCustom(Vector3(0, 0, 3.6f), Vector3(0, -1.0f, 0), ForceType::MaxForceRot, true, false, true, true, true, true);
 			}
 			break;
-		case 2: // Hold
+		case 2: // 長押し
 			if (vehicle.Model().IsBicycle())
 			{
 				bPressed = IS_CONTROL_PRESSED(2, INPUT_VEH_JUMP);
@@ -2122,7 +2122,7 @@ void SetLocalCarHydraulics()
 {
 	GTAvehicle vehicle = g_myVeh;
 
-	Keybinds::AddBindIB("vehicle_hydraulics", "Hydraulics");
+	Keybinds::AddBindIB("vehicle_hydraulics", "ハイドロ");
 
 	if (Keybinds::IsHeld("vehicle_hydraulics") && vehicle.IsOnAllWheels())
 	{
@@ -2169,7 +2169,7 @@ void SetLocalForcefield()
 	const Vector3& myPos = myPed.GetPosition();
 	switch (forceField)
 	{
-	case 1: //push out
+	case 1: // 押し出す
 		for (GTAentity ent : worldEntities)
 		{
 			if (ent.Handle() != myPed.Handle() && ent.Handle() != g_myVeh)
@@ -2182,7 +2182,7 @@ void SetLocalForcefield()
 			}
 		}
 		break;
-	case 2://explode
+	case 2:// 爆発
 		myPed.SetExplosionProof(true);
 		World::AddExplosion(myPos, EXPLOSION::BLIMP, 5.0f, 0.0f, false, false);
 		break;
@@ -2201,16 +2201,16 @@ void SetExplosionWP(UINT8 mode)
 
 	switch (mode)
 	{
-	case 0: // off
+	case 0: // 非表示
 		return;
 		break;
-	case 1: default: // visible + shaky
+	case 1: default: // 表示 + 揺れ
 		camshake = 3.0f;
 		break;
-	case 2: // visible
+	case 2: // 表示
 		visible = true;
 		break;
-	case 3: // invisible
+	case 3: // 透明
 		visible = false;
 		break;
 	}
@@ -2242,7 +2242,7 @@ void SetMultiPlatNeons()
 	auto& theList = g_multiPlatNeonsList;
 	auto& colour = g_multiPlatNeonsColor;
 
-	if (multiPlatNeonsRainbow) // rainbow loop
+	if (multiPlatNeonsRainbow) // レインボーのループ
 	{
 		colour = g_fadedRGB;
 	}
@@ -2295,7 +2295,7 @@ void DriveOnWater(GTAped ped, Entity& waterobject)
 		SET_ENTITY_COORDS_NO_OFFSET(waterobject, Pos.x, Pos.y, whh, 0, 0, 0);
 		SET_ENTITY_ROTATION(waterobject, 0, 90, 0, 2, 1);
 		FREEZE_ENTITY_POSITION(waterobject, true);
-		Game::Print::ShowNotification("~b~Note:", "Enable again if water level is incorrect/changes.");
+		Game::Print::ShowNotification("~b~注意:", "水位がおかしい場合や変化した場合は、もう一度有効にしてください。");
 		WAIT(65);
 		return;
 	}
@@ -2424,7 +2424,7 @@ void SetVehicleRainbowMode(GTAvehicle vehicle, bool useFader)
 }
 void set_vehicle_neon_anim(GTAvehicle vehicle)
 {
-	addlog(ige::LogType::LOG_TRACE, "set_vehicle_neon_anim called");
+	addlog(ige::LogType::LOG_TRACE, "set_vehicle_neon_animが呼び出されました");
 	if (vehicle != g_myVeh)
 	{
 		loop_neon_fade = 0;
@@ -2543,14 +2543,14 @@ void SetVehicleHeavyMass(GTAvehicle vehicle)
 	vehicle.RequestControlOnce();
 
 	SetVehicleInvincibleOn(vehicle.Handle());
-	vehicle.Repair(true); // Only if it needs a repair obv
+	vehicle.Repair(true); // もちろん修理が必要な場合のみ
 	vehicle.SetFrictionOverride(100.0f);
 	if (!vehicle.IsSeatFree(VehicleSeat::SEAT_DRIVER))
 	{
 		SetPedSeatbeltOn(vehicle.GetPedOnSeat(VehicleSeat::SEAT_DRIVER).Handle());
 	}
 
-	float pushForce = speed * 3.5f; // More speed === More bleed
+	float pushForce = speed * 3.5f; // 速度が高いほど効果も大きい
 	auto& vehicleArray = vehicle == g_myVeh ? nearbyVehicles : worldVehicles;
 
 	for (auto& veh : vehicleArray)
@@ -2646,7 +2646,7 @@ void SetVehicleWeapons()
 
 	if (anyVehicleWeapon)
 	{
-		Keybinds::AddBindIB("vehicle_weapons_fire", "Fire");
+		Keybinds::AddBindIB("vehicle_weapons_fire", "発射");
 	}
 
 	StoreVehicleWeaponPos(g_myVeh);
@@ -2666,85 +2666,85 @@ void SetVehicleWeapons()
 			SetVehicleWeaponFire(WEAPON_VEHICLE_ROCKET);
 		}
 
-		// Fireworks
+		// 花火
 		if (vehicleFireworks)
 		{
 			SetVehicleWeaponFire(WEAPON_FIREWORK);
 		}
 
-		// Guns
+		// 銃
 		if (vehicleGuns)
 		{
 			SetVehicleWeaponFire(WEAPON_ASSAULTRIFLE);
 		}
 
-		// Snowballs
+		// 雪玉
 		if (vehicleSnowballs)
 		{
 			SetVehicleWeaponFire(WEAPON_SNOWBALL, 2970.0f);
 		}
 
-		// Balls
+		// ボール
 		if (vehicleBalls)
 		{
 			SetVehicleWeaponFire(WEAPON_BALL, 2970.0f);
 		}
 
-		// Water hydrant explosions
+		// 消火栓の水の爆発
 		if (vehicleWaterHydrant)
 		{
 			SetVehicleWeaponExplosion(EXPLOSION::DIR_WATER_HYDRANT);
 		}
 
-		// Flame Explosions
+		// 炎の爆発
 		if (vehicleFlameLeak)
 		{
 			SetVehicleWeaponExplosion(EXPLOSION::DIR_FLAME_EXPLODE);
 		}
 
-		// Green laser
+		// 緑のレーザー
 		if (vehicleLaserGreen)
 		{
 			SetVehicleWeaponFire(VEHICLE_WEAPON_PLAYER_LASER);
 		}
 
-		// Red laser
+		// 赤のレーザー
 		if (vehicleLaserRed)
 		{
 			SetVehicleWeaponFire(VEHICLE_WEAPON_ENEMY_LASER);
 		}
 
-		// Valkyrie turrets
+		// Valkyrieのタレット
 		if (vehicleTurretsValkyrie)
 		{
 			SetVehicleWeaponFire(VEHICLE_WEAPON_NOSE_TURRET_VALKYRIE);
 		}
 
-		// Flare gun/flare
+		// 信号拳銃/発炎筒
 		if (vehicleFlaregun)
 		{
 			SetVehicleWeaponFire(WEAPON_FLARE, 2970.0f);
 		}
 
-		// Heavy sniper
+		// ヘビースナイパー
 		if (vehicleHeavySniper)
 		{
 			SetVehicleWeaponFire(WEAPON_HEAVYSNIPER);
 		}
 
-		// Tazer
+		// テーザー
 		if (vehicleTazerWeapon)
 		{
 			SetVehicleWeaponFire(WEAPON_STUNGUN, 2970.0f);
 		}
 
-		// Molotov
+		// 火炎瓶
 		if (vehicleMolotovWeapon)
 		{
 			SetVehicleWeaponFire(WEAPON_MOLOTOV, 2970.0f);
 		}
 
-		// Combat pdw
+		// コンバットPDW
 		if (vehicleCombatPDW)
 		{
 			SetVehicleWeaponFire(WEAPON_COMBATPDW);
@@ -2819,7 +2819,7 @@ void SetPVOpsVehicleTextWorld2Screen()
 			{
 				Game::Print::SetupDraw(GTAfont::Impact, Vector2(0.64f, 0.64f), true, false, false);
 				if (g_vehiclePVOpsName)
-					Game::Print::drawstring(pvSubVehicleID.Model().VehicleDisplayName(true) + " - PV", newScreenPos.x, newScreenPos.y);
+					Game::Print::drawstring(pvSubVehicleID.Model().VehicleDisplayName(true) + " - 専用車", newScreenPos.x, newScreenPos.y);
 			}
 		}
 	}
@@ -3004,12 +3004,12 @@ void SetWalkUnderwater(Entity PlayerPed)
 		DRAW_LIGHT_WITH_RANGEEX(PlayerPos.x, PlayerPos.y, (PlayerPos.z + 1.5f), 255, 255, 251, 100.0f, 1.5f, 0.0f);
 		DRAW_LIGHT_WITH_RANGEEX(PlayerPos.x, PlayerPos.y, (PlayerPos.z + 50.0f), 255, 255, 251, 200.0f, 1.0f, 0.0f);
 
-		if (IS_PED_JUMPING(PlayerPed)) // small pushup so jump feel more natural ( like when not underwater )
+		if (IS_PED_JUMPING(PlayerPed)) // (水中でないときのように)ジャンプが自然に感じられるよう少し押し上げる
 		{
 			APPLY_FORCE_TO_ENTITY(PlayerPed, true, 0, 0, 0.7f, 0, 0, 0, true, true, true, true, false, true);
 		}
 
-		if (GET_ENTITY_HEIGHT_ABOVE_GROUND(PlayerPed) > 1) //Do falling down
+		if (GET_ENTITY_HEIGHT_ABOVE_GROUND(PlayerPed) > 1) // 落下処理
 		{
 			SET_PED_CONFIG_FLAG(PlayerPed, ePedConfigFlags::IsStanding, false);
 			SET_PED_CONFIG_FLAG(PlayerPed, ePedConfigFlags::WasStanding, false);
@@ -3019,7 +3019,7 @@ void SetWalkUnderwater(Entity PlayerPed)
 			APPLY_FORCE_TO_ENTITY(PlayerPed, true, 0, 0, -0.7f, 0, 0, 0, true, true, true, true, false, true);
 		}
 
-		if (GET_IS_TASK_ACTIVE(PlayerPed, 281) || IS_PED_SWIMMING(PlayerPed) || IS_PED_SWIMMING_UNDER_WATER(PlayerPed)) // Stop Swimming
+		if (GET_IS_TASK_ACTIVE(PlayerPed, 281) || IS_PED_SWIMMING(PlayerPed) || IS_PED_SWIMMING_UNDER_WATER(PlayerPed)) // 泳ぎを止める
 		{
 			CLEAR_PED_TASKS_IMMEDIATELY(PlayerPed);
 		}
@@ -3029,7 +3029,7 @@ void SetWalkUnderwater(Entity PlayerPed)
 std::array<int, 3> GetHSVFromRGB(int r, int g, int b)
 {
 	std::array<int, 3> hsv;
-	//setup
+	// 初期設定
 	float R = (r / 255.0f);
 	float G = (g / 255.0f);
 	float B = (b / 255.0f);
@@ -3040,7 +3040,7 @@ std::array<int, 3> GetHSVFromRGB(int r, int g, int b)
 
 	int H = 0;
 	int	S = 0;
-	//Hue
+	// 色相
 	if (C != 0)
 	{
 		if (M == R)
@@ -3061,7 +3061,7 @@ std::array<int, 3> GetHSVFromRGB(int r, int g, int b)
 			H += 360;
 		}
 	}
-	//Saturation
+	// 彩度
 	if (M != 0)
 	{
 		S = static_cast<int>((C / M) * 100);
@@ -3479,7 +3479,7 @@ static void TickVehicleEffects(bool gameIsPaused)
 		return;
 	}
 
-	// Acceleration and brake multipliers
+	// 加速とブレーキの倍率
 	if (!g_myVehModel.IsHeli())
 	{
 		if (g_myVehModel.IsPlane() || IS_VEHICLE_ON_ALL_WHEELS(g_myVeh))
@@ -3609,12 +3609,12 @@ static void TickVehicleEffects(bool gameIsPaused)
 		SetVehicleHeavyMass(g_myVeh);
 	}
 
-	// Vehicle controls (only when game is not paused)
+	// 乗り物の操作(ゲームが一時停止していないときのみ)
 	if (!gameIsPaused)
 	{
 		if (raceBoost)
 		{
-			Keybinds::AddBindIB("vehicle_boost", "Boost");
+			Keybinds::AddBindIB("vehicle_boost", "ブースト");
 			if (Keybinds::IsHeld("vehicle_boost"))
 			{
 				SetSelfVehicleBoost();
@@ -3650,14 +3650,14 @@ static void TickVehicleEffects(bool gameIsPaused)
 	}
 }
 
-// Main loop
+// メインループ
 
 void Menu::loops()
 {
 	TickDeferredMenuInit();
 	bool gameIsPaused = IS_PAUSE_MENU_ACTIVE() != 0;
 
-	// Apply default outfit on first load
+	// 初回読み込み時にデフォルトの衣装を適用
 	if (!defaultPedSet && IsGameReadyForDeferredInit())
 	{
 		sub::ComponentChangerOutfit::Apply(PLAYER_PED_ID(), "menyooStuff/defaultPed.xml", true, false, false, false, false, false);
@@ -3676,7 +3676,7 @@ void Menu::loops()
 	TickSubsystems();
 	MenuInput::UpdateDeltaCursorNormal();
 
-	// Cache current vehicle and weapon
+	// 現在の乗り物と武器をキャッシュ
 	if (IS_PED_IN_ANY_VEHICLE(PLAYER_PED_ID(), 0))
 	{
 		g_myVeh = GET_VEHICLE_PED_IS_IN(PLAYER_PED_ID(), false);
@@ -3702,7 +3702,7 @@ void Menu::loops()
 		ManualRespawn::CheckSelfDealthModel();
 	}
 
-	// Tick all categories
+	// 全カテゴリのTick処理
 	TickWorldState();
 
 	if (GET_GAME_TIMER() >= nextDeferredActionTime)
@@ -3717,7 +3717,7 @@ void Menu::loops()
 	TickWeaponEffects();
 	TickPlayerAbilities();
 
-	// HUD overlays
+	// HUDオーバーレイ
 	DrawGameInfo();
 	Game::Print::TickPrintBottomCentre();
 	Game::Print::TickNotifications();
@@ -3726,7 +3726,7 @@ void Menu::loops()
 	SetPVOpsVehicleTextWorld2Screen();
 }
 
-// Secondary thread
+// サブスレッド
 
 static void TickSpectatePlayer()
 {

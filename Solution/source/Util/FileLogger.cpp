@@ -33,7 +33,7 @@ namespace ige
 		switch (version)
 		{
 			GAME_VERSION_LIST
-		default: return "Unknown";
+		default: return "不明";
 		}
 	}
 	FileLogger menyooLogObject("menyooLog.txt");
@@ -53,10 +53,10 @@ namespace ige
 			tm t;
 			localtime_s(&t, &now);
 
-			myFile << "Menyoo Version: " << MENYOO_CURRENT_VER_ << std::endl;
-			myFile << "Game Version: " << ((g_isEnhanced)?"Enhanced ":"Legacy ") << VersionString(static_cast<eGameVersion>(GTAmemory::GetGameVersion())) << std::endl;
+			myFile << "Menyooバージョン: " << MENYOO_CURRENT_VER_ << std::endl;
+			myFile << "ゲームバージョン: " << ((g_isEnhanced)?"Enhanced ":"Legacy ") << VersionString(static_cast<eGameVersion>(GTAmemory::GetGameVersion())) << std::endl;
 			//myFile << "Player Name: " << PLAYER::GET_PLAYER_NAME(-1) << std::endl;
-			myFile << "Date: " << std::setfill('0') << std::setw(2) << t.tm_mday << "/" << std::setfill('0') << std::setw(2) << (t.tm_mon + 1) << "/" << t.tm_year + 1900 << std::endl;
+			myFile << "日付: " << std::setfill('0') << std::setw(2) << t.tm_mday << "/" << std::setfill('0') << std::setw(2) << (t.tm_mon + 1) << "/" << t.tm_year + 1900 << std::endl;
 		}
 
 	}
@@ -97,12 +97,12 @@ std::ofstream& operator<<(std::ofstream& stream, ige::LogType logType)
 
 	switch (logType)
 	{
-	case ige::LogType::LOG_INIT: stream << "INIT - "; break;
-	case ige::LogType::LOG_ERROR: stream << "ERROR - "; break;
-	case ige::LogType::LOG_WARNING: stream << "WARNING - "; break;
-	case ige::LogType::LOG_INFO: stream << "INFO - "; break;
-	case ige::LogType::LOG_DEBUG: stream << "DEBUG - "; break;
-	case ige::LogType::LOG_TRACE: stream << "TRACE - "; break;
+	case ige::LogType::LOG_INIT: stream << "初期化 - "; break;
+	case ige::LogType::LOG_ERROR: stream << "エラー - "; break;
+	case ige::LogType::LOG_WARNING: stream << "警告 - "; break;
+	case ige::LogType::LOG_INFO: stream << "情報 - "; break;
+	case ige::LogType::LOG_DEBUG: stream << "デバッグ - "; break;
+	case ige::LogType::LOG_TRACE: stream << "トレース - "; break;
 	}
 
 	return stream;

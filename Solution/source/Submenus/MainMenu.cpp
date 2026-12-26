@@ -8,6 +8,7 @@
 * (at your option) any later version.
 */
 #include "MainMenu.h"
+#include "..\Util\FiveM.h"
 
 namespace sub
 {
@@ -31,6 +32,8 @@ namespace sub
 		AddOption("Bodyguard Options", null, nullFunc, SUB::BODYGUARDMAINMENU);
 		AddOption("Object Spooner", null, nullFunc, SUB::SPOONER_MAIN);
 		AddOption("Misc Options", null, nullFunc, SUB::MISCOPS);
+		if (FiveM::IsFiveM())
+			AddOption("FiveM Tools", null, nullFunc, SUB::FIVEMTOOLS);
 		AddOption("Settings", null, nullFunc, SUB::SETTINGS);
 		AddOption("The People Behind Menyoo", null, nullFunc, SUB::CREDITSSUB);
 

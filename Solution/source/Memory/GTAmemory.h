@@ -48,7 +48,7 @@ typedef uint32_t eVehicleFlag3;
 typedef uint32_t eVehicleFlag4;
 typedef uint32_t eVehicleFlag5;
 typedef uint32_t eVehicleFlag6;
-// Various snippets from FiveM source and Unknown Modder
+// FiveMのソースとUnknown Modderによる各種コード片
 namespace rage {
 	class fwArchetype {
 	public:
@@ -80,7 +80,7 @@ namespace rage {
 
 		float lodDist;
 		uint32_t flags; // 0x10000 = alphaclip
-		uint32_t specialAttribute; // lower 5 bits == 31 -> use alpha clip, get masked to 31 in InitializeFromArchetypeDef
+		uint32_t specialAttribute; // 下位5ビット == 31 -> アルファクリップを使用。InitializeFromArchetypeDefで31にマスクされる
 		uint32_t pad;
 		void* pad2;
 		float bbMin[4];
@@ -100,7 +100,7 @@ namespace rage {
 	public:
 		fwArchetypeDef()
 		{
-			flags = 0x10000; // was 0x2000
+			flags = 0x10000; // 以前は0x2000
 			lodDist = 299.0f;
 			hdTextureDist = 375.0f;
 
@@ -127,7 +127,7 @@ public:
 	virtual void Initialize() {}
 	virtual void InitializeFromArchetypeDef(uint32_t, rage::fwArchetypeDef*, bool) {}
 	virtual rage::fwEntity* CreateEntity() { return nullptr; }
-	// and lots of other functions...
+	// ほか多数の関数...
 
 public:
 	eModelType GetModelType() const
@@ -151,7 +151,7 @@ public:
 	virtual void Initialize() {}
 	virtual void InitializeFromArchetypeDef(uint32_t, rage::fwArchetypeDef*, bool) {}
 	virtual rage::fwEntity* CreateEntity() { return nullptr; }
-	// and lots of other functions...
+	// ほか多数の関数...
 
 public:
 	void* m_0x00B0; // 0x00B0
@@ -163,8 +163,8 @@ public:
 	uint8_t m_interiorColorCombinations[25]; // 0x015C
 	uint8_t m_dashboardColorCombinations[25]; // 0x0175
 	char _0x018E[0xE2]; // 0x018E
-	char m_displayName[12]; // 0x0270 (aka gameName)
-	char m_manufacturerName[12]; // 0x027C (aka makeName)
+	char m_displayName[12]; // 0x0270 (別名 gameName)
+	char m_manufacturerName[12]; // 0x027C (別名 makeName)
 	uint8_t* m_modKits; // 0x0288
 	uint16_t m_modKitsCount; // 0x0290
 	char _0x0292[0x46]; // 0x0292
@@ -186,11 +186,11 @@ public:
 	char _0x0490[0x4]; // 0x0490
 	uint32_t m_numColorCombinations; // 0x0494
 	char _0x0498[0x30]; // 0x0498
-	void* m_0x04C8; // 0x04C8 (wheel data? 0xAC -> burnout mult?)
+	void* m_0x04C8; // 0x04C8 (ホイールデータ? 0xAC -> バーンアウト倍率?)
 	char _0x04D0[0x3B]; // 0x04D0
 	uint8_t m_sirenInfoId; // 0x050B
 	char _0x050C[0xC]; // 0x050C
-	uint8_t m_vehicleClass; // 0x0518 (& 0x1F; (>> 5) & 3 -> plate type)
+	uint8_t m_vehicleClass; // 0x0518 (& 0x1F; (>> 5) & 3 -> ナンバープレートの種類)
 	char _0x0519[0x2F]; // 0x0519
 	int m_seatCount; // 0x0548
 	eVehicleFlag1 m_flags1; // 0x054C
@@ -207,7 +207,7 @@ public:
 	virtual void Initialize() {}
 	virtual void InitializeFromArchetypeDef(uint32_t, rage::fwArchetypeDef*, bool) {}
 	virtual rage::fwEntity* CreateEntity() { return nullptr; }
-	// and lots of other functions...
+	// ほか多数の関数...
 
 public:
 	void* m_0x00B0; // 0x00B0
@@ -219,8 +219,8 @@ public:
 	uint8_t m_interiorColorCombinations[25]; // 0x015C
 	uint8_t m_dashboardColorCombinations[25]; // 0x0175
 	char _0x018E[0x10A]; // 0x018E
-	char m_displayName[12]; // 0x0298 (aka gameName)
-	char m_manufacturerName[12]; // 0x02A4 (aka makeName)
+	char m_displayName[12]; // 0x0298 (別名 gameName)
+	char m_manufacturerName[12]; // 0x02A4 (別名 makeName)
 	uint16_t* m_modKits; // 0x02B0
 	uint16_t m_modKitsCount; // 0x02B8
 	char _0x02BA[0x46]; // 0x02BA
@@ -231,7 +231,7 @@ public:
 	uint32_t m_unkVehicleType; // 0x0344
 	uint32_t m_diffuseTint; // 0x0348
 	char _0x034C[0x90]; // 0x034C
-	uint8_t m_unkModKitVal; // 0x03DC (also uint16_t now?)
+	uint8_t m_unkModKitVal; // 0x03DC (これも現在はuint16_t?)
 	char _0x03DD[0xA7]; // 0x03DD
 	float m_wheelScale; // 0x0484
 	float m_wheelScaleRear; // 0x0488
@@ -243,15 +243,15 @@ public:
 	uint32_t m_numColorCombinations; // 0x04C4
 	uint32_t m_fragmentIndex; // 0x04C8
 	char _0x04CC[0x2C]; // 0x04CC
-	void* m_0x04F8; // 0x04F8 (wheel data? 0xAC -> burnout mult?)
+	void* m_0x04F8; // 0x04F8 (ホイールデータ? 0xAC -> バーンアウト倍率?)
 	char _0x0500[0x3B]; // 0x0500
 	uint8_t m_sirenInfoId; // 0x053B
 	char _0x053C[0x7]; // 0x053C
 	uint8_t m_0x0543; // 0x0543
 	char _0x0544_[0x4]; // 0x0544
-	uint8_t m_vehicleClass; // 0x0548 (& 0x1F; (>> 5) & 3 -> plate type)
+	uint8_t m_vehicleClass; // 0x0548 (& 0x1F; (>> 5) & 3 -> ナンバープレートの種類)
 	char _0x0549[0x2F]; // 0x0549
-	int m_seatCount; // 0x0578 (use only if unk_0x00B0->seatCount can't be used)
+	int m_seatCount; // 0x0578 (unk_0x00B0->seatCountが使えない場合のみ使用)
 	eVehicleFlag1 m_flags1; // 0x057C
 	eVehicleFlag2 m_flags2; // 0x0580
 	eVehicleFlag3 m_flags3; // 0x0584
@@ -313,7 +313,7 @@ struct ScriptTable {
 	int count;
 	ScriptTableItem* FindScript(int hash) {
 		if (TablePtr == NULL) {
-			return NULL;//table initialisation hasnt happened yet
+			return NULL;// テーブルはまだ初期化されていない
 		}
 		for (int i = 0; i < count; i++) {
 			if (TablePtr[i].hash == hash) {
@@ -395,25 +395,25 @@ public:
 	__int32 iID; //0x0000 
 	__int8 iID2; //0x0004 
 	char _0x0005[3];
-	BYTE N000010FB; //0x0008 (80 = moves with player, some values will turn icon into map cursor and break it)
+	BYTE N000010FB; // 0x0008 (80 = プレイヤーと一緒に移動。値によってはアイコンがマップカーソルになり壊れる)
 	char _0x0009[7];
 	float x;
 	float y;
 	float z;
 	char _0x001C[6];
-	BYTE bFocused; //0x0022   (Focused? 0100 0000)
+	BYTE bFocused; // 0x0022   (フォーカス中? 0100 0000)
 	char _0x0023[5];
-	char* szMessage; //0x0028 If not null, contains the string of whatever the blip says when selected.
+	char* szMessage; // 0x0028 nullでなければ、ブリップ選択時に表示される文字列を保持する。
 	char _0x0030[16];
 	int iIcon; //0x0040
 	char _0x0044[4];
-	DWORD dwColor; //0x0048 (Sometimes works?)
+	DWORD dwColor; // 0x0048 (動くときもある?)
 	char _0x004C[4];
 	float fScale; //0x0050 
-	__int16 iRotation; //0x0054 Heading
+	__int16 iRotation; // 0x0054 向き
 	BYTE bInfoIDType; //0x0056 GET_BLIP_INFO_ID_TYPE
 	BYTE bZIndex; //0x0057 
-	BYTE bDisplay; //0x0058  Also Visibility 0010
+	BYTE bDisplay; // 0x0058  表示状態も兼ねる 0010
 	BYTE bAlpha; //0x0059
 };//Size=0x005A
 class BlipList
@@ -637,25 +637,25 @@ public:
 	static std::string GetVehicleModelName(Hash modelHash);
 	static std::string GetVehicleMakeName(Hash modelHash);
 
-	// Ped Variation Collections (returns "collection:local_id" format, e.g., "mp_f_clothes_01:23")
+	// Pedバリエーションコレクション("コレクション名:ローカルID" 形式を返す。例: "mp_f_clothes_01:23")
 	static std::string GetPedDrawableCollectionString(int pedHandle, int componentId);
 	static std::string GetPedPropCollectionString(int pedHandle, int anchorPoint);
 
-	// Collection enumeration data
+	// コレクション列挙用データ
 	struct CollectionEntry
 	{
-		std::string name;             // e.g. "mp_f_clothes_01" or "basegame"
-		int maxLocalId;               // highest local index in this collection
-		std::vector<int> localToGlobal; // maps localIdx -> global drawable index
+		std::string name;             // 例: "mp_f_clothes_01" や "basegame"
+		int maxLocalId;               // このコレクション内の最大ローカルインデックス
+		std::vector<int> localToGlobal; // localIdx -> グローバルdrawableインデックスの対応表
 	};
 	struct DrawableCollectionData
 	{
 		std::vector<CollectionEntry> collections;
-		int currentCollectionIdx;     // index into collections[]
-		int currentLocalIdx;          // local index within that collection
+		int currentCollectionIdx;     // collections[]のインデックス
+		int currentLocalIdx;          // そのコレクション内のローカルインデックス
 	};
 
-	// Build collection map for a ped's component slot (model-cached)
+	// Pedのコンポーネントスロット用コレクション対応表を作成(モデル単位でキャッシュ)
 	static DrawableCollectionData BuildDrawableCollectionData(int pedHandle, int componentId);
 	static DrawableCollectionData BuildPropCollectionData(int pedHandle, int anchorPoint);
 
@@ -670,7 +670,7 @@ private:
 	static const UINT16 poolCount_objects;
 };
 
-class SpSnow final// This is for sp since the global doesn't work in sp
+class SpSnow final// SPではグローバルが機能しないため、SP用
 {
 private:
 	bool bDisabled, loop_spsnow, bInitialized;
